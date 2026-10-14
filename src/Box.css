@@ -1,0 +1,12 @@
+.box-container {
+  align-items: center;
+
+}
+
+.parent-container{
+  width: 300px;
+  height: 250px;
+  justify-content: center;
+  align-items: center;
+  border: 2px solid black;
+}
