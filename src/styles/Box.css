@@ -1,0 +1,19 @@
+.box-container {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+
+.parent-container {
+  box-sizing: border-box;
+  width: min(100% - 32px, 340px);
+  min-height: 250px;
+  margin: 24px auto 0;
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  gap: 18px;
+  border: 2px solid black;
+}
