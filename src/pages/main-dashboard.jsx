@@ -1,18 +1,15 @@
 import React, { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
+import { dashboardEntries } from '../data/dashboardEntries';
 
 function MainDashboard() {
+  const location = useLocation();
   const navigate = useNavigate();
 
-  // 1. State for your sidebar entries
-  const [entries, setEntries] = useState([
-    { id: 1, title: 'Project Alpha', content: 'Details and notes for Project Alpha.' },
-    { id: 2, title: 'Supabase Notes', content: 'Database keys, schema, and API credentials.' },
-    { id: 3, title: 'React Router Guide', content: 'How to handle routes and navigation.' },
-  ]);
+  const [entries, setEntries] = useState(() => location.state?.entries ?? dashboardEntries);
 
   // Track which entry is currently selected (defaults to the first one, or null)
-  const [selectedId, setSelectedId] = useState(1);
+  const [selectedId, setSelectedId] = useState(() => location.state?.selectedId ?? 1);
 
   // Find the currently selected entry object to display its content on the right
   const activeEntry = entries.find((e) => e.id === selectedId);
@@ -20,7 +17,12 @@ function MainDashboard() {
   // Function to handle clicking the "Default / New Entry" at the bottom
   const handleAddNewEntry = () => {
     const newId = entries.length + 1;
-    const newEntry = { id: newId, title: `New Entry ${newId}`, content: 'This is a brand new entry workspace.' };
+    const newEntry = {
+      id: newId,
+      title: `New Entry ${newId}`,
+      content: 'This is a brand new entry workspace.',
+      data: [],
+    };
     setEntries([...entries, newEntry]); // Add it to the list
     setSelectedId(newId); // Automatically select it
   };
@@ -115,6 +117,23 @@ function MainDashboard() {
             <p style={{ color: '#475569', fontSize: '16px', lineHeight: '1.5' }}>
               {activeEntry.content}
             </p>
+            <button
+              type="button"
+              onClick={() => navigate(`/dashboard/${activeEntry.id}/data`, { state: { entry: activeEntry, entries, selectedId } })}
+              style={{
+                marginTop: '24px',
+                padding: '10px 16px',
+                backgroundColor: '#2563eb',
+                color: '#ffffff',
+                border: 'none',
+                borderRadius: '6px',
+                cursor: 'pointer',
+                fontSize: '14px',
+                fontWeight: '500',
+              }}
+            >
+              View dataset
+            </button>
           </div>
         ) : (
           <h2>Select an entry from the sidebar</h2>
