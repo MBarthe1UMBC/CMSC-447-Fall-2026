@@ -1,34 +1,53 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { dashboardEntries } from '../data/dashboardEntries';
+import UserProfileCard from '../utilities/UserProfileCard';
+import { getDepartmentOfficeDatasets } from '../../supabase-functions.js/office-database-calls/officeDatabaseRead';
 
 function MainDashboard() {
   const location = useLocation();
   const navigate = useNavigate();
 
-  const [entries, setEntries] = useState(() => location.state?.entries ?? dashboardEntries);
+  const [entries, setEntries] = useState([]);
+  const [selectedId, setSelectedId] = useState(() => location.state?.selectedId ?? null);
+  const [isLoading, setIsLoading] = useState(true);
+  const [loadError, setLoadError] = useState('');
 
-  // Track which entry is currently selected (defaults to the first one, or null)
-  const [selectedId, setSelectedId] = useState(() => location.state?.selectedId ?? 1);
+  useEffect(() => {
+    let isMounted = true;
 
-  // Find the currently selected entry object to display its content on the right
-  const activeEntry = entries.find((e) => e.id === selectedId);
-
-  // Function to handle clicking the "Default / New Entry" at the bottom
-  const handleAddNewEntry = () => {
-    const newId = entries.length + 1;
-    const newEntry = {
-      id: newId,
-      title: `New Entry ${newId}`,
-      content: 'This is a brand new entry workspace.',
-      data: [],
+    const loadEntries = async () => {
+      try {
+        const departmentDatasets = await getDepartmentOfficeDatasets();
+        if (isMounted) {
+          setEntries(departmentDatasets);
+          setSelectedId((currentId) =>
+            departmentDatasets.some((dataset) => dataset.id === currentId)
+              ? currentId
+              : departmentDatasets[0]?.id ?? null,
+          );
+        }
+      } catch (error) {
+        console.error('Unable to load the department dataset:', error);
+        if (isMounted) {
+          setLoadError(error instanceof Error ? error.message : 'Unable to load department dataset.');
+        }
+      } finally {
+        if (isMounted) {
+          setIsLoading(false);
+        }
+      }
     };
-    setEntries([...entries, newEntry]); // Add it to the list
-    setSelectedId(newId); // Automatically select it
-  };
+
+    loadEntries();
+
+    return () => {
+      isMounted = false;
+    };
+  }, []);
+
+  const activeEntry = entries.find((entry) => entry.id === selectedId);
 
   const handleLogout = () => {
-    // Optional: add sign out logic here later, then navigate back to login
     navigate('/');
   };
 
@@ -64,7 +83,8 @@ function MainDashboard() {
           gap: '8px',
           paddingRight: '4px'
         }}>
-          {/* Map through entries */}
+          {isLoading && <p>Loading datasets...</p>}
+          {loadError && <p role="alert" style={{ color: '#b91c1c' }}>{loadError}</p>}
           {entries.map((entry) => (
             <div
               key={entry.id}
@@ -87,30 +107,13 @@ function MainDashboard() {
             </div>
           ))}
         </div>
-
-        <button
-          type="button"
-          onClick={handleAddNewEntry}
-          style={{
-            flexShrink: 0,
-            marginTop: '8px',
-            padding: '10px 12px',
-            backgroundColor: '#f1f5f9',
-            border: '1px dashed #94a3b8',
-            borderRadius: '6px',
-            cursor: 'pointer',
-            fontSize: '14px',
-            fontWeight: '500',
-            textAlign: 'center',
-            color: '#475569',
-          }}
-        >
-          ➕ Add New Entry
-        </button>
       </div>
 
       {/* ================= RIGHT MAIN CONTENT AREA ================= */}
       <div style={{ flexGrow: 1, padding: '40px', backgroundColor: '#ffffff', overflowY: 'auto' }}>
+        <div style={{ display: 'flex', justifyContent: 'flex-end', marginBottom: '24px' }}>
+          <UserProfileCard />
+        </div>
         {activeEntry ? (
           <div>
             <h1>{activeEntry.title}</h1>
@@ -119,7 +122,7 @@ function MainDashboard() {
             </p>
             <button
               type="button"
-              onClick={() => navigate(`/dashboard/${activeEntry.id}/data`, { state: { entry: activeEntry, entries, selectedId } })}
+              onClick={() => navigate(`/dashboard/${encodeURIComponent(activeEntry.id)}/data`, { state: { entry: activeEntry, entries, selectedId } })}
               style={{
                 marginTop: '24px',
                 padding: '10px 16px',
@@ -135,8 +138,12 @@ function MainDashboard() {
               View dataset
             </button>
           </div>
+        ) : loadError ? (
+          <div role="alert" style={{ color: '#b91c1c' }}>{loadError}</div>
+        ) : isLoading ? (
+          <h2>Loading department dataset...</h2>
         ) : (
-          <h2>Select an entry from the sidebar</h2>
+          <h2>No datasets are available for your department.</h2>
         )}
       </div>
 

@@ -1,32 +1,181 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
-import { dashboardEntries } from '../data/dashboardEntries';
+import UserProfileCard from '../utilities/UserProfileCard';
+import { getDepartmentOfficeDatasets } from '../../supabase-functions.js/office-database-calls/officeDatabaseRead';
+import {
+  appendOfficeDatasetRow,
+  updateOfficeDatasetRow,
+} from '../../supabase-functions.js/office-database-calls/officeDatabaseUpdate';
 
 function DetailedPageView() {
   const navigate = useNavigate();
   const location = useLocation();
   const { entryId } = useParams();
-  const entry = location.state?.entry ?? dashboardEntries.find((item) => String(item.id) === entryId);
+  const [entry, setEntry] = useState(() =>
+    location.state?.entry?.id === entryId ? location.state.entry : null,
+  );
+  const [isLoading, setIsLoading] = useState(!location.state?.entry);
+  const [loadError, setLoadError] = useState('');
+  const [isEditorOpen, setIsEditorOpen] = useState(false);
+  const [editorMode, setEditorMode] = useState('edit');
+  const [editingRowIndex, setEditingRowIndex] = useState(0);
+  const [draftRow, setDraftRow] = useState(null);
+  const [isSaving, setIsSaving] = useState(false);
+  const [saveError, setSaveError] = useState('');
+  const [saveSuccess, setSaveSuccess] = useState('');
+
+  useEffect(() => {
+    if (entry) {
+      return undefined;
+    }
+
+    let isMounted = true;
+    const loadDataset = async () => {
+      try {
+        const departmentDatasets = await getDepartmentOfficeDatasets();
+        const departmentDataset = departmentDatasets.find((dataset) => dataset.id === entryId);
+
+        if (!departmentDataset) {
+          throw new Error('The requested dataset is not listed for your department.');
+        }
+
+        if (isMounted) {
+          setEntry(departmentDataset);
+        }
+      } catch (error) {
+        console.error('Unable to load the department dataset:', error);
+        if (isMounted) {
+          setLoadError(error instanceof Error ? error.message : 'Unable to load department dataset.');
+        }
+      } finally {
+        if (isMounted) {
+          setIsLoading(false);
+        }
+      }
+    };
+
+    loadDataset();
+
+    return () => {
+      isMounted = false;
+    };
+  }, [entry, entryId]);
+
+  const rows = entry?.data ?? [];
+  const firstRow = rows[0];
+  const columns = rows.length > 0 ? Object.keys(rows[0]) : [];
+  const idColumn = columns[0];
+  const currentRow = rows[editingRowIndex];
+
+  const openEditEditor = () => {
+    if (!currentRow || !idColumn) {
+      return;
+    }
+
+    setEditorMode('edit');
+    setDraftRow({ ...currentRow });
+    setSaveError('');
+    setSaveSuccess('');
+    setIsEditorOpen(true);
+  };
+
+  const openAddEditor = () => {
+    if (!firstRow || !idColumn) {
+      return;
+    }
+
+    setEditorMode('add');
+    setDraftRow(Object.fromEntries(columns.map((column) => [
+      column,
+      typeof firstRow[column] === 'boolean' ? false : '',
+    ])));
+    setSaveError('');
+    setSaveSuccess('');
+    setIsEditorOpen(true);
+  };
+
+  const cancelEditing = () => {
+    setIsEditorOpen(false);
+    setDraftRow(null);
+    setSaveError('');
+  };
+
+  const handleSave = async (event) => {
+    event.preventDefault();
+    setIsSaving(true);
+    setSaveError('');
+    setSaveSuccess('');
+
+    try {
+      if (editorMode === 'add') {
+        if (draftRow[idColumn] === '') {
+          throw new Error(`Enter a value for ${idColumn}.`);
+        }
+
+        const newRow = Object.fromEntries(columns.map((column) => {
+          const value = draftRow[column];
+          const sampleValue = firstRow[column];
+          const convertedValue = typeof sampleValue === 'number' && value !== ''
+            ? Number(value)
+            : value;
+          return [column, convertedValue === '' ? null : convertedValue];
+        }));
+        const savedRow = await appendOfficeDatasetRow(entry.id, newRow);
+
+        setEntry((currentEntry) => ({
+          ...currentEntry,
+          data: [...currentEntry.data, savedRow],
+        }));
+        setEditingRowIndex(rows.length);
+        setDraftRow({ ...savedRow });
+        setSaveSuccess('New row appended to Supabase.');
+      } else {
+        const savedRow = await updateOfficeDatasetRow(
+          entry.id,
+          idColumn,
+          currentRow[idColumn],
+          Object.fromEntries(columns
+            .filter((column) => column !== idColumn)
+            .map((column) => [column, draftRow[column]])),
+        );
+
+        setEntry((currentEntry) => ({
+          ...currentEntry,
+          data: currentEntry.data.map((row, index) =>
+            index === editingRowIndex ? savedRow : row,
+          ),
+        }));
+        setDraftRow({ ...savedRow });
+        setSaveSuccess('Changes saved to Supabase.');
+      }
+    } catch (error) {
+      console.error('Unable to save dataset row:', error);
+      setSaveError(error instanceof Error ? error.message : 'Unable to save changes.');
+    } finally {
+      setIsSaving(false);
+    }
+  };
 
   return (
     <main style={{ minHeight: '100vh', boxSizing: 'border-box', padding: '32px', backgroundColor: '#f8fafc' }}>
-      <button
-        type="button"
-        onClick={() => navigate('/dashboard', {
-          state: { entries: location.state?.entries, selectedId: location.state?.selectedId ?? entry?.id ?? 1 },
-        })}
-        style={{
-          padding: '9px 14px',
-          backgroundColor: '#ffffff',
-          color: '#1e293b',
-          border: '1px solid #cbd5e1',
-          borderRadius: '6px',
-          cursor: 'pointer',
-          fontSize: '14px',
-        }}
-      >
-        Back to dashboard
-      </button>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '16px', flexWrap: 'wrap' }}>
+        <button
+          type="button"
+          onClick={() => navigate('/dashboard', { state: { selectedId: entry?.id } })}
+          style={{
+            padding: '9px 14px',
+            backgroundColor: '#ffffff',
+            color: '#1e293b',
+            border: '1px solid #cbd5e1',
+            borderRadius: '6px',
+            cursor: 'pointer',
+            fontSize: '14px',
+          }}
+        >
+          Back to dashboard
+        </button>
+        <UserProfileCard />
+      </div>
 
       {entry ? (
         <section style={{ maxWidth: '1000px', margin: '32px auto' }}>
@@ -40,7 +189,7 @@ function DetailedPageView() {
               <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left' }}>
                 <thead>
                   <tr>
-                    {Object.keys(entry.data[0]).map((column) => (
+                    {columns.map((column) => (
                       <th
                         key={column}
                         scope="col"
@@ -62,7 +211,7 @@ function DetailedPageView() {
                 <tbody>
                   {entry.data.map((record, index) => (
                     <tr key={`${entry.id}-${index}`}>
-                      {Object.keys(entry.data[0]).map((column) => (
+                      {columns.map((column) => (
                         <td
                           key={column}
                           style={{
@@ -86,9 +235,147 @@ function DetailedPageView() {
         </section>
       ) : (
         <section style={{ maxWidth: '1000px', margin: '32px auto' }}>
-          <h1 style={{ margin: '0 0 8px', fontSize: '32px', letterSpacing: 'normal' }}>Dataset not found</h1>
-          <p style={{ color: '#475569' }}>The requested dashboard entry does not exist.</p>
+          <h1 style={{ margin: '0 0 8px', fontSize: '32px', letterSpacing: 'normal' }}>
+            {isLoading ? 'Loading dataset...' : 'Dataset unavailable'}
+          </h1>
+          {loadError && <p role="alert" style={{ color: '#b91c1c' }}>{loadError}</p>}
         </section>
+      )}
+      {entry && rows.length > 0 && (
+        <div style={{ position: 'fixed', right: '24px', bottom: '24px', zIndex: 10 }}>
+          {isEditorOpen && draftRow && (
+            <form
+              onSubmit={handleSave}
+              style={{
+                width: 'min(380px, calc(100vw - 48px))',
+                maxHeight: '70vh',
+                overflowY: 'auto',
+                boxSizing: 'border-box',
+                marginBottom: '12px',
+                padding: '20px',
+                backgroundColor: '#ffffff',
+                border: '1px solid #cbd5e1',
+                borderRadius: '8px',
+                boxShadow: '0 8px 24px rgba(15, 23, 42, 0.18)',
+                textAlign: 'left',
+              }}
+            >
+              <h2 style={{ margin: '0 0 12px', fontSize: '20px' }}>
+                {editorMode === 'add' ? 'Add dataset row' : 'Edit dataset row'}
+              </h2>
+              {editorMode === 'edit' && (
+                <label style={{ display: 'block', marginBottom: '12px', fontSize: '14px' }}>
+                  Row ({idColumn})
+                  <select
+                    value={editingRowIndex}
+                    onChange={(event) => {
+                      const nextIndex = Number(event.target.value);
+                      setEditingRowIndex(nextIndex);
+                      setDraftRow({ ...rows[nextIndex] });
+                      setSaveError('');
+                      setSaveSuccess('');
+                    }}
+                    style={{ display: 'block', width: '100%', marginTop: '4px', padding: '8px', boxSizing: 'border-box' }}
+                  >
+                    {rows.map((row, index) => (
+                      <option key={`${entry.id}-${String(row[idColumn])}`} value={index}>
+                        {String(row[idColumn])}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              )}
+              {(editorMode === 'add' ? columns : columns.filter((column) => column !== idColumn)).map((column) => {
+                const value = draftRow[column];
+                const sampleValue = firstRow[column];
+                const labelStyle = { display: 'block', marginBottom: '12px', fontSize: '14px' };
+                const inputStyle = { display: 'block', width: '100%', marginTop: '4px', padding: '8px', boxSizing: 'border-box' };
+
+                return (
+                  <label key={column} style={labelStyle}>
+                    {column}{editorMode === 'add' && column === idColumn ? ' (unique ID)' : ''}
+                    {typeof sampleValue === 'boolean' ? (
+                      <input
+                        type="checkbox"
+                        checked={value}
+                        onChange={(event) => setDraftRow({ ...draftRow, [column]: event.target.checked })}
+                        style={{ display: 'block', marginTop: '8px' }}
+                      />
+                    ) : (
+                      <input
+                        type={typeof sampleValue === 'number' ? 'number' : 'text'}
+                        step={typeof sampleValue === 'number' ? 'any' : undefined}
+                        value={value ?? ''}
+                        onChange={(event) => {
+                          const nextValue = typeof sampleValue === 'number' && event.target.value !== ''
+                            ? Number(event.target.value)
+                            : event.target.value;
+                          setDraftRow({ ...draftRow, [column]: nextValue });
+                        }}
+                        style={inputStyle}
+                      />
+                    )}
+                  </label>
+                );
+              })}
+              {saveError && <p role="alert" style={{ margin: '0 0 10px', color: '#b91c1c', fontSize: '13px' }}>{saveError}</p>}
+              {saveSuccess && <p role="status" style={{ margin: '0 0 10px', color: '#15803d', fontSize: '13px' }}>{saveSuccess}</p>}
+              <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '8px' }}>
+                <button type="button" onClick={cancelEditing} disabled={isSaving} style={{ padding: '8px 12px' }}>
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={isSaving || (editorMode === 'add' && Boolean(saveSuccess))}
+                  style={{ padding: '8px 12px' }}
+                >
+                  {isSaving ? 'Saving...' : editorMode === 'add' ? saveSuccess ? 'Added' : 'Add row' : 'Save'}
+                </button>
+              </div>
+            </form>
+          )}
+          <button
+            type="button"
+            onClick={isEditorOpen ? cancelEditing : openEditEditor}
+            style={{
+              display: 'block',
+              marginLeft: 'auto',
+              padding: '11px 16px',
+              backgroundColor: '#2563eb',
+              color: '#ffffff',
+              border: 'none',
+              borderRadius: '6px',
+              boxShadow: '0 4px 12px rgba(15, 23, 42, 0.2)',
+              cursor: 'pointer',
+              fontSize: '14px',
+              fontWeight: '600',
+            }}
+          >
+            {isEditorOpen ? 'Close editor' : 'Edit dataset'}
+          </button>
+          {!isEditorOpen && (
+            <button
+              type="button"
+              onClick={openAddEditor}
+              style={{
+                display: 'block',
+                marginTop: '8px',
+                marginLeft: 'auto',
+                padding: '11px 16px',
+                backgroundColor: '#15803d',
+                color: '#ffffff',
+                border: 'none',
+                borderRadius: '6px',
+                boxShadow: '0 4px 12px rgba(15, 23, 42, 0.2)',
+                cursor: 'pointer',
+                fontSize: '14px',
+                fontWeight: '600',
+              }}
+            >
+              Add row
+            </button>
+          )}
+        </div>
       )}
     </main>
   );
