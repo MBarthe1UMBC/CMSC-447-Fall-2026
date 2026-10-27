@@ -1,7 +1,3 @@
-# Install project dependencies manually on Windows
-
-These steps install the project's dependencies without running `setup-windows.sh`.
-
 ## 1. Install Node.js and npm
 
 Open PowerShell and install the Node.js LTS release:
@@ -34,17 +30,9 @@ install those packages individually.
 
 ## 3. Configure the Supabase connection
 
-To run the app, create a file named `.env` in the repository root with the
-project's URL and public anon/publishable key. Get these values from the
-Supabase project dashboard:
+Get the .env file with  Supabase project URL and public anon/publishable key from the shared drive.
 
-```dotenv
-VITE_SUPABASE_URL=https://your-project-ref.supabase.co
-VITE_SUPABASE_ANON_KEY=your-public-anon-or-publishable-key
-```
-
-Replace the example values with the project's values. Do not use a secret or
-service-role key. Keep `.env` local; it is ignored by Git.
+Save the file as `.env` in the repository root.
 
 ## 4. Start the app
 
