@@ -1,0 +1,52 @@
+.sidebar-container {
+  width: 240px;
+  background-color: #f4f4f5;
+  border-right: 1px solid #e4e4e7;
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  height: 400px; /* Or whatever height fits your layout */
+}
+
+/* This makes the box scrollable */
+.scrollable-list {
+  flex-grow: 1;
+  overflow-y: auto; 
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding-right: 4px; /* Space for scrollbar */
+}
+
+/* Individual clickable items */
+.sidebar-item {
+  padding: 10px 12px;
+  background-color: #ffffff;
+  border: 1px solid #e4e4e7;
+  border-radius: 6px;
+  cursor: pointer;
+  font-size: 14px;
+  transition: background-color 0.2s;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.sidebar-item:hover {
+  background-color: #f1f5f9;
+}
+
+/* Highlighted state when clicked */
+.sidebar-item.active {
+  background-color: #3b82f6;
+  color: white;
+  border-color: #2563eb;
+}
+
+/* Special styling for the bottom default item */
+.default-item {
+  border-style: dashed;
+  background-color: #fafafa;
+  font-weight: 500;
+  margin-top: auto; /* Pushes it nicely if flexbox allows, or leaves it at bottom of list */
+}
