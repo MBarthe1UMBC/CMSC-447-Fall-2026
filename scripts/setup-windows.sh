@@ -7,7 +7,27 @@ DEFAULT_PROJECT_REF="nanglbgxcsotclkmzjey"
 cd "$PROJECT_ROOT"
 
 if ! command -v node >/dev/null 2>&1 || ! command -v npm >/dev/null 2>&1; then
-  echo "Node.js and npm are required. Install Node.js 20.19+ or 22.12+ first." >&2
+  echo "Node.js 20.19+ (or 22.12+) and npm are required." >&2
+  case "$(uname -s)" in
+    MINGW*|MSYS*|CYGWIN*)
+      echo "In PowerShell, run: winget install --id OpenJS.NodeJS.LTS --exact" >&2
+      ;;
+    Darwin)
+      echo "In Terminal, run: brew install node" >&2
+      ;;
+    Linux*)
+      if grep -qi microsoft /proc/version 2>/dev/null; then
+        echo "In PowerShell, run: winget.exe install --id OpenJS.NodeJS.LTS --exact" >&2
+        echo "Then close and reopen your WSL terminal." >&2
+      else
+        echo "Install a supported Node.js version from https://nodejs.org/en/download" >&2
+      fi
+      ;;
+    *)
+      echo "Install a supported Node.js version from https://nodejs.org/en/download" >&2
+      ;;
+  esac
+  echo "After installation, open a new terminal and run this setup script again." >&2
   exit 1
 fi
 
