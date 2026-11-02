@@ -1,3 +1,8 @@
+If you want to run the script on windows, you must install
+Git / Git Bash:
+winget install --id Git.Git --exact
+
+
 ## 1. Install Node.js and npm
 
 Open PowerShell and install the Node.js LTS release:
