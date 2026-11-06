@@ -241,6 +241,26 @@ function DetailedPageView() {
           {loadError && <p role="alert" style={{ color: '#b91c1c' }}>{loadError}</p>}
         </section>
       )}
+      <button
+        type="button"
+        style={{
+          position: 'fixed',
+          left: '24px',
+          bottom: '24px',
+          zIndex: 10,
+          padding: '11px 16px',
+          backgroundColor: '#2563eb',
+          color: '#ffffff',
+          border: 'none',
+          borderRadius: '6px',
+          boxShadow: '0 4px 12px rgba(15, 23, 42, 0.2)',
+          cursor: 'pointer',
+          fontSize: '14px',
+          fontWeight: '600',
+        }}
+      >
+        Add chart
+      </button>
       {entry && rows.length > 0 && (
         <div style={{ position: 'fixed', right: '24px', bottom: '24px', zIndex: 10 }}>
           {isEditorOpen && draftRow && (
