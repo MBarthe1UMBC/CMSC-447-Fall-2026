@@ -57,7 +57,7 @@ function LoginPage() {
 
       <main style={{ textAlign: 'center', margin: '24px 0 50px', fontFamily: 'sans-serif' }}>
         <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', gap: '16px' }}>
-          <img src={shieldIMG} alt="UMBC shield" height="75" style={{ width: 'auto' }} />
+          <img src={medalIMG} alt="UMBC shield" height="75" style={{ width: 'auto' }} />
           <img src={umbclogoIMG} alt="UMBC logo" width="300" height="75" />
         </div>
 
@@ -114,7 +114,8 @@ function LoginPage() {
         </div>
       </form>
     </main>
+    </>
   )
 }
-
+      
 export default LoginPage
