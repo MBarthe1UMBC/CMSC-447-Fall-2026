@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import UserProfileCard from '../utilities/UserProfileCard';
 import { getDepartmentOfficeDatasets } from '../../supabase-functions.js/office-database-calls/officeDatabaseRead';
@@ -6,7 +6,7 @@ import {
   appendOfficeDatasetRow,
   updateOfficeDatasetRow,
 } from '../../supabase-functions.js/office-database-calls/officeDatabaseUpdate';
-
+import {parseCsv} from '../utilities/parseCsv';
 function DetailedPageView() {
   const navigate = useNavigate();
   const location = useLocation();
@@ -23,6 +23,10 @@ function DetailedPageView() {
   const [isSaving, setIsSaving] = useState(false);
   const [saveError, setSaveError] = useState('');
   const [saveSuccess, setSaveSuccess] = useState('');
+  const [isUploading, setIsUploading] = useState(false);
+  const [uploadMessage, setUploadMessage] = useState('');
+  const [uploadError, setUploadError] = useState('');
+  const fileInputRef = useRef(null);
 
   useEffect(() => {
     if (entry) {
@@ -98,6 +102,81 @@ function DetailedPageView() {
     setIsEditorOpen(false);
     setDraftRow(null);
     setSaveError('');
+  };
+
+    const handleCsvUpload = async (event) => {
+    const file = event.target.files?.[0];
+    if (!file) {
+      return;
+    }
+
+    setIsUploading(true);
+    setUploadError('');
+    setUploadMessage('');
+    const savedRows = [];
+
+    try {
+      const csvRows = parseCsv(await file.text());
+
+      if (csvRows.length === 0) {
+        throw new Error('The CSV file has no rows.');
+      }
+
+      const csvColumns = Object.keys(csvRows[0]);
+      const missingColumns = columns.filter((column) => !csvColumns.includes(column));
+      if (missingColumns.length > 0) {
+        throw new Error(`The CSV is missing these columns: ${missingColumns.join(', ')}`);
+      }
+
+      const existingIds = new Set(rows.map((row) => String(row[idColumn])));
+      const newRows = csvRows.map((csvRow, index) => {
+        const id = csvRow[idColumn];
+        if (!id) {
+          throw new Error(`Row ${index + 2} is missing a ${idColumn}.`);
+        }
+        if (existingIds.has(id)) {
+          throw new Error(`${idColumn} ${id} already exists.`);
+        }
+        existingIds.add(id);
+
+        return Object.fromEntries(columns.map((column) => {
+          const value = csvRow[column];
+          const sampleValue = firstRow[column];
+
+          if (value === '') {
+            return [column, null];
+          }
+          if (typeof sampleValue === 'number') {
+            if (Number.isNaN(Number(value))) {
+              throw new Error(`Row ${index + 2}: ${column} must be a number.`);
+            }
+            return [column, Number(value)];
+          }
+          if (typeof sampleValue === 'boolean') {
+            return [column, value.toLowerCase() === 'true'];
+          }
+          return [column, value];
+        }));
+      });
+
+      for (const newRow of newRows) {
+        savedRows.push(await appendOfficeDatasetRow(entry.id, newRow));
+      }
+
+      setUploadMessage(`${savedRows.length} ${savedRows.length === 1 ? 'row' : 'rows'} uploaded.`);
+    } catch (error) {
+      console.error('Unable to upload CSV:', error);
+      setUploadError(error instanceof Error ? error.message : 'Unable to upload CSV.');
+    } finally {
+      if (savedRows.length > 0) {
+        setEntry((currentEntry) => ({
+          ...currentEntry,
+          data: [...currentEntry.data, ...savedRows],
+        }));
+      }
+      setIsUploading(false);
+      event.target.value = '';
+    }
   };
 
   const handleSave = async (event) => {
@@ -374,6 +453,48 @@ function DetailedPageView() {
             >
               Add row
             </button>
+          )}
+                    {!isEditorOpen && (
+            <>
+              <input
+                ref={fileInputRef}
+                type="file"
+                accept=".csv"
+                onChange={handleCsvUpload}
+                style={{ display: 'none' }}
+              />
+              <button
+                type="button"
+                onClick={() => fileInputRef.current?.click()}
+                disabled={isUploading}
+                style={{
+                  display: 'block',
+                  marginTop: '8px',
+                  marginLeft: 'auto',
+                  padding: '11px 16px',
+                  backgroundColor: '#7c3aed',
+                  color: '#ffffff',
+                  border: 'none',
+                  borderRadius: '6px',
+                  boxShadow: '0 4px 12px rgba(15, 23, 42, 0.2)',
+                  cursor: isUploading ? 'wait' : 'pointer',
+                  fontSize: '14px',
+                  fontWeight: '600',
+                }}
+              >
+                {isUploading ? 'Uploading...' : 'Upload CSV'}
+              </button>
+            </>
+          )}
+          {uploadError && (
+            <p role="alert" style={{ maxWidth: '300px', margin: '8px 0 0', padding: '8px 10px', backgroundColor: '#ffffff', border: '1px solid #fecaca', borderRadius: '6px', color: '#b91c1c', fontSize: '13px' }}>
+              {uploadError}
+            </p>
+          )}
+          {uploadMessage && (
+            <p role="status" style={{ maxWidth: '300px', margin: '8px 0 0', padding: '8px 10px', backgroundColor: '#ffffff', border: '1px solid #bbf7d0', borderRadius: '6px', color: '#15803d', fontSize: '13px' }}>
+              {uploadMessage}
+            </p>
           )}
         </div>
       )}
