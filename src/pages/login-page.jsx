@@ -63,8 +63,8 @@ function LoginPage() {
 
         <h2 style={{ margin: '16px 0 0' }}>Retriever Essentials Dashboard</h2>
 
-        <h1>Welcome Back</h1>
-        <p>Welcome. Enter your credentials to get started.</p>
+        <h1>Welcome Back!</h1>
+        <p>Enter your credentials to get started.</p>
 
 
       {/*Created red error text upon, unsuccessful login*/} 
