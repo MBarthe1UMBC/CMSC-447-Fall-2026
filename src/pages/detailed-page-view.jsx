@@ -32,7 +32,12 @@ function DetailedPageView() {
   const [saveSuccess, setSaveSuccess] = useState('');
   const [chartConfig, setChartConfig] = useState(null);
   const [chartConfigDatasetId, setChartConfigDatasetId] = useState(null);
-  const [chartDraft, setChartDraft] = useState({ type: 'line', xColumn: '', yColumn: '' });
+  const [chartDraft, setChartDraft] = useState({
+    type: 'line',
+    xColumn: '',
+    yColumn: '',
+    labelColumn: '',
+  });
   const [isChartEditorOpen, setIsChartEditorOpen] = useState(false);
   const [chartLoadedForDatasetId, setChartLoadedForDatasetId] = useState(null);
   const [isChartSaving, setIsChartSaving] = useState(false);
@@ -133,6 +138,10 @@ function DetailedPageView() {
   }, [entry?.id]);
 
   const openChartEditor = () => {
+    const savedChartType = chartConfigDatasetId === entry?.id
+      && ['line', 'pie'].includes(chartConfig?.type)
+      ? chartConfig.type
+      : 'line';
     const savedXColumn = chartConfigDatasetId === entry?.id
       && columns.includes(chartConfig?.xColumn)
       ? chartConfig.xColumn
@@ -147,11 +156,16 @@ function DetailedPageView() {
       && numericColumns.includes(chartConfig?.yColumn)
       ? chartConfig.yColumn
       : numericColumns[0] ?? '';
+    const suggestedLabelColumn = chartConfigDatasetId === entry?.id
+      && columns.includes(chartConfig?.labelColumn)
+      ? chartConfig.labelColumn
+      : columns[0] ?? '';
 
     setChartDraft({
-      type: 'line',
+      type: savedChartType,
       xColumn: suggestedXColumn,
       yColumn: suggestedYColumn,
+      labelColumn: suggestedLabelColumn,
     });
     setChartError('');
     setChartSuccess('');
@@ -165,15 +179,22 @@ function DetailedPageView() {
     setChartSuccess('');
 
     try {
-      if (!chartDraft.xColumn || !chartDraft.yColumn || chartDraft.xColumn === chartDraft.yColumn) {
+      if (chartDraft.type === 'pie') {
+        if (!chartDraft.labelColumn) {
+          throw new Error('Choose a column to count labels for the pie chart.');
+        }
+      } else if (!chartDraft.xColumn || !chartDraft.yColumn || chartDraft.xColumn === chartDraft.yColumn) {
         throw new Error('Choose two different columns for the chart axes.');
       }
 
-      const savedConfig = await saveDatasetChartConfig(entry.id, {
-        type: 'line',
-        xColumn: chartDraft.xColumn,
-        yColumn: chartDraft.yColumn,
-      });
+      const config = chartDraft.type === 'pie'
+        ? { type: 'pie', labelColumn: chartDraft.labelColumn }
+        : {
+          type: 'line',
+          xColumn: chartDraft.xColumn,
+          yColumn: chartDraft.yColumn,
+        };
+      const savedConfig = await saveDatasetChartConfig(entry.id, config);
       setChartConfig(savedConfig);
       setChartConfigDatasetId(entry.id);
       setIsChartEditorOpen(false);
@@ -504,41 +525,63 @@ function DetailedPageView() {
             boxShadow: '0 8px 24px rgba(15, 23, 42, 0.18)',
           }}
         >
-          <h2 style={{ margin: '0 0 12px', fontSize: '20px' }}>Configure line chart</h2>
+          <h2 style={{ margin: '0 0 12px', fontSize: '20px' }}>
+            Configure {chartDraft.type === 'pie' ? 'pie' : 'line'} chart
+          </h2>
           <label style={{ display: 'block', marginBottom: '12px', fontSize: '14px' }}>
             Chart type
             <select
-              value="line"
-              disabled
+              value={chartDraft.type}
+              onChange={(event) => setChartDraft((current) => ({
+                ...current,
+                type: event.target.value,
+              }))}
               style={{ display: 'block', width: '100%', marginTop: '4px', padding: '8px', boxSizing: 'border-box' }}
             >
               <option value="line">Line</option>
+              <option value="pie">Pie</option>
             </select>
           </label>
-          <label style={{ display: 'block', marginBottom: '12px', fontSize: '14px' }}>
-            X-axis column (date or other value)
-            <select
-              value={chartDraft.xColumn}
-              onChange={(event) => setChartDraft((current) => ({ ...current, xColumn: event.target.value }))}
-              required
-              style={{ display: 'block', width: '100%', marginTop: '4px', padding: '8px', boxSizing: 'border-box' }}
-            >
-              {columns.map((column) => <option key={column} value={column}>{column}</option>)}
-            </select>
-          </label>
-          <label style={{ display: 'block', marginBottom: '12px', fontSize: '14px' }}>
-            Y-axis column (numeric)
-            <select
-              value={chartDraft.yColumn}
-              onChange={(event) => setChartDraft((current) => ({ ...current, yColumn: event.target.value }))}
-              required
-              style={{ display: 'block', width: '100%', marginTop: '4px', padding: '8px', boxSizing: 'border-box' }}
-            >
-              {numericColumns.map((column) => <option key={column} value={column}>{column}</option>)}
-            </select>
-          </label>
-          {numericColumns.length === 0 && (
-            <p style={{ color: '#b91c1c', fontSize: '13px' }}>This dataset has no numeric columns to use for the Y-axis.</p>
+          {chartDraft.type === 'pie' ? (
+            <label style={{ display: 'block', marginBottom: '12px', fontSize: '14px' }}>
+              Label column (each unique value becomes a slice)
+              <select
+                value={chartDraft.labelColumn}
+                onChange={(event) => setChartDraft((current) => ({ ...current, labelColumn: event.target.value }))}
+                required
+                style={{ display: 'block', width: '100%', marginTop: '4px', padding: '8px', boxSizing: 'border-box' }}
+              >
+                {columns.map((column) => <option key={column} value={column}>{column}</option>)}
+              </select>
+            </label>
+          ) : (
+            <>
+              <label style={{ display: 'block', marginBottom: '12px', fontSize: '14px' }}>
+                X-axis column (date or other value)
+                <select
+                  value={chartDraft.xColumn}
+                  onChange={(event) => setChartDraft((current) => ({ ...current, xColumn: event.target.value }))}
+                  required
+                  style={{ display: 'block', width: '100%', marginTop: '4px', padding: '8px', boxSizing: 'border-box' }}
+                >
+                  {columns.map((column) => <option key={column} value={column}>{column}</option>)}
+                </select>
+              </label>
+              <label style={{ display: 'block', marginBottom: '12px', fontSize: '14px' }}>
+                Y-axis column (numeric)
+                <select
+                  value={chartDraft.yColumn}
+                  onChange={(event) => setChartDraft((current) => ({ ...current, yColumn: event.target.value }))}
+                  required
+                  style={{ display: 'block', width: '100%', marginTop: '4px', padding: '8px', boxSizing: 'border-box' }}
+                >
+                  {numericColumns.map((column) => <option key={column} value={column}>{column}</option>)}
+                </select>
+              </label>
+              {numericColumns.length === 0 && (
+                <p style={{ color: '#b91c1c', fontSize: '13px' }}>This dataset has no numeric columns to use for the Y-axis.</p>
+              )}
+            </>
           )}
           {chartError && <p role="alert" style={{ color: '#b91c1c', fontSize: '13px' }}>{chartError}</p>}
           <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '8px', flexWrap: 'wrap' }}>
@@ -563,7 +606,11 @@ function DetailedPageView() {
             <button type="button" onClick={() => setIsChartEditorOpen(false)} disabled={isChartSaving} style={{ padding: '8px 12px' }}>
               Cancel
             </button>
-            <button type="submit" disabled={isChartSaving || numericColumns.length === 0} style={{ padding: '8px 12px' }}>
+            <button
+              type="submit"
+              disabled={isChartSaving || (chartDraft.type === 'line' && numericColumns.length === 0)}
+              style={{ padding: '8px 12px' }}
+            >
               {isChartSaving ? 'Saving...' : 'Save chart'}
             </button>
           </div>

@@ -1,11 +1,68 @@
 import React from 'react';
 import { Chart as ChartJS, registerables } from 'chart.js';
-import { Line } from 'react-chartjs-2';
+import { Line, Pie } from 'react-chartjs-2';
 
 ChartJS.register(...registerables);
 
 function DatasetLineChart({ rows, config }) {
-  if (!config || config.type !== 'line' || !config.xColumn || !config.yColumn) {
+  if (!config) {
+    return null;
+  }
+
+  if (config.type === 'pie' && config.labelColumn) {
+    const labelCounts = new Map();
+    rows.forEach((row) => {
+      const value = row[config.labelColumn];
+      if (value === null || value === undefined) {
+        return;
+      }
+
+      const label = String(value).trim();
+      if (label) {
+        labelCounts.set(label, (labelCounts.get(label) ?? 0) + 1);
+      }
+    });
+
+    if (labelCounts.size === 0) {
+      return <p style={{ color: '#475569' }}>There are no nonblank labels available to chart.</p>;
+    }
+
+    const labels = [...labelCounts.keys()];
+    const colors = [
+      '#2563eb',
+      '#16a34a',
+      '#f97316',
+      '#9333ea',
+      '#db2777',
+      '#0891b2',
+      '#ca8a04',
+      '#4f46e5',
+    ];
+
+    return (
+      <div style={{ position: 'relative', width: '100%', height: '360px' }}>
+        <Pie
+          data={{
+            labels,
+            datasets: [{
+              data: labels.map((label) => labelCounts.get(label)),
+              backgroundColor: labels.map((_, index) => colors[index % colors.length]),
+            }],
+          }}
+          options={{
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+              legend: { display: true },
+              title: { display: true, text: `${config.labelColumn} distribution` },
+            },
+          }}
+        />
+      </div>
+    );
+  }
+
+  if (config.type !== 'line' || !config.xColumn || !config.yColumn) {
     return null;
   }
 
