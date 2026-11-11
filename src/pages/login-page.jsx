@@ -1,6 +1,8 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import umbclogoIMG from '../assets/umbc_logo_black.png'
+import medalIMG from '../assets/umbc-bw-shield.png'
+import bannerIMG from '../assets/gold-flag-header.jpg'
 import '../styles/App.css'
 import '../styles/Box.css'
 import { supabase } from '../../supabase-functions.js/user-login/supabaseClient.js'
@@ -45,10 +47,24 @@ function LoginPage() {
   }
 
   return (
-    <main style={{ textAlign: 'center', margin: '50px 0', fontFamily: 'sans-serif' }}>
-      <img src={umbclogoIMG} className="framework" alt="UMBC logo" width="300" height="75" />
-      <h1>Welcome Back</h1>
-      <p>Welcome. Enter your credentials to get started.</p>
+
+    <>
+      <img
+        src={bannerIMG}
+        alt=""
+        style={{ display: 'block', width: '100%', height: '120px', objectFit: 'cover' }}
+      />
+
+      <main style={{ textAlign: 'center', margin: '24px 0 50px', fontFamily: 'sans-serif' }}>
+        <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', gap: '16px' }}>
+          <img src={medalIMG} alt="UMBC shield" height="75" style={{ width: 'auto' }} />
+          <img src={umbclogoIMG} alt="UMBC logo" width="300" height="75" />
+        </div>
+
+        <h2 style={{ margin: '16px 0 0' }}>Retriever Essentials Dashboard</h2>
+
+        <h1>Welcome Back!</h1>
+        <p>Enter your credentials to get started.</p>
 
 
       {/*Created red error text upon, unsuccessful login*/} 
@@ -98,7 +114,8 @@ function LoginPage() {
         </div>
       </form>
     </main>
+    </>
   )
 }
-
+      
 export default LoginPage
