@@ -6,6 +6,13 @@ import {
   appendOfficeDatasetRow,
   updateOfficeDatasetRow,
 } from '../../supabase-functions.js/office-database-calls/officeDatabaseUpdate';
+import {
+  deleteDatasetChartConfig,
+  getDatasetChartConfig,
+  saveDatasetChartConfig,
+} from '../../supabase-functions.js/office-database-calls/officeDatabaseCharts';
+import DatasetLineChart from '../utilities/DatasetLineChart';
+
 import {parseCsv} from '../utilities/parseCsv';
 function DetailedPageView() {
   const navigate = useNavigate();
@@ -23,6 +30,16 @@ function DetailedPageView() {
   const [isSaving, setIsSaving] = useState(false);
   const [saveError, setSaveError] = useState('');
   const [saveSuccess, setSaveSuccess] = useState('');
+  const [chartConfig, setChartConfig] = useState(null);
+  const [chartConfigDatasetId, setChartConfigDatasetId] = useState(null);
+  const [chartDraft, setChartDraft] = useState({ type: 'line', xColumn: '', yColumn: '' });
+  const [isChartEditorOpen, setIsChartEditorOpen] = useState(false);
+  const [chartLoadedForDatasetId, setChartLoadedForDatasetId] = useState(null);
+  const [isChartSaving, setIsChartSaving] = useState(false);
+  const [isChartDeleting, setIsChartDeleting] = useState(false);
+  const [chartError, setChartError] = useState('');
+  const [chartLoadError, setChartLoadError] = useState('');
+  const [chartSuccess, setChartSuccess] = useState('');
   const [isUploading, setIsUploading] = useState(false);
   const [uploadMessage, setUploadMessage] = useState('');
   const [uploadError, setUploadError] = useState('');
@@ -68,8 +85,129 @@ function DetailedPageView() {
   const rows = entry?.data ?? [];
   const firstRow = rows[0];
   const columns = rows.length > 0 ? Object.keys(rows[0]) : [];
+  const numericColumns = columns.filter((column) =>
+    rows.some((row) =>
+      row[column] !== null
+      && row[column] !== undefined
+      && row[column] !== ''
+      && typeof row[column] !== 'boolean'
+      && Number.isFinite(Number(row[column])),
+    ),
+  );
   const idColumn = columns[0];
   const currentRow = rows[editingRowIndex];
+  const isChartLoading = Boolean(entry?.id && chartLoadedForDatasetId !== entry.id);
+  const activeChartConfig = chartConfigDatasetId === entry?.id ? chartConfig : null;
+
+  useEffect(() => {
+    if (!entry?.id) {
+      return undefined;
+    }
+
+    let isMounted = true;
+    getDatasetChartConfig(entry.id)
+      .then((config) => {
+        if (isMounted) {
+          setChartConfig(config);
+          setChartConfigDatasetId(entry.id);
+          if (config) {
+            setChartDraft(config);
+          }
+        }
+      })
+      .catch((error) => {
+        console.error('Unable to load dataset chart configuration:', error);
+        if (isMounted) {
+          setChartLoadError(error instanceof Error ? error.message : 'Unable to load chart configuration.');
+        }
+      })
+      .finally(() => {
+        if (isMounted) {
+          setChartLoadedForDatasetId(entry.id);
+        }
+      });
+
+    return () => {
+      isMounted = false;
+    };
+  }, [entry?.id]);
+
+  const openChartEditor = () => {
+    const savedXColumn = chartConfigDatasetId === entry?.id
+      && columns.includes(chartConfig?.xColumn)
+      ? chartConfig.xColumn
+      : '';
+    const suggestedXColumn = savedXColumn
+      || columns.find((column) => rows.some((row) =>
+        typeof row[column] === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(row[column]),
+      ))
+      || columns[0]
+      || '';
+    const suggestedYColumn = chartConfigDatasetId === entry?.id
+      && numericColumns.includes(chartConfig?.yColumn)
+      ? chartConfig.yColumn
+      : numericColumns[0] ?? '';
+
+    setChartDraft({
+      type: 'line',
+      xColumn: suggestedXColumn,
+      yColumn: suggestedYColumn,
+    });
+    setChartError('');
+    setChartSuccess('');
+    setIsChartEditorOpen(true);
+  };
+
+  const handleSaveChart = async (event) => {
+    event.preventDefault();
+    setIsChartSaving(true);
+    setChartError('');
+    setChartSuccess('');
+
+    try {
+      if (!chartDraft.xColumn || !chartDraft.yColumn || chartDraft.xColumn === chartDraft.yColumn) {
+        throw new Error('Choose two different columns for the chart axes.');
+      }
+
+      const savedConfig = await saveDatasetChartConfig(entry.id, {
+        type: 'line',
+        xColumn: chartDraft.xColumn,
+        yColumn: chartDraft.yColumn,
+      });
+      setChartConfig(savedConfig);
+      setChartConfigDatasetId(entry.id);
+      setIsChartEditorOpen(false);
+      setChartSuccess('Chart saved and shared with your department.');
+    } catch (error) {
+      console.error('Unable to save dataset chart configuration:', error);
+      setChartError(error instanceof Error ? error.message : 'Unable to save chart configuration.');
+    } finally {
+      setIsChartSaving(false);
+    }
+  };
+
+  const handleDeleteChart = async () => {
+    if (!window.confirm('Remove this chart from the dataset and dashboard for your department?')) {
+      return;
+    }
+
+    setIsChartDeleting(true);
+    setChartError('');
+    setChartSuccess('');
+
+    try {
+      await deleteDatasetChartConfig(entry.id);
+      setChartConfig(null);
+      setChartConfigDatasetId(entry.id);
+      setIsChartEditorOpen(false);
+      setChartSuccess('Chart removed from this dataset and dashboard.');
+    } catch (error) {
+      console.error('Unable to delete dataset chart configuration:', error);
+      setChartError(error instanceof Error ? error.message : 'Unable to remove chart.');
+    } finally {
+      setIsChartDeleting(false);
+    }
+  };
 
   const openEditEditor = () => {
     if (!currentRow || !idColumn) {
@@ -263,6 +401,15 @@ function DetailedPageView() {
             {entry.data.length} {entry.data.length === 1 ? 'record' : 'records'}
           </p>
 
+          {chartLoadError && <p role="alert" style={{ color: '#b91c1c' }}>Chart configuration unavailable: {chartLoadError}</p>}
+          {chartError && !isChartEditorOpen && <p role="alert" style={{ color: '#b91c1c' }}>{chartError}</p>}
+          {activeChartConfig && (
+            <div style={{ marginBottom: '24px', padding: '20px', backgroundColor: '#ffffff', border: '1px solid #e2e8f0', borderRadius: '8px' }}>
+              <DatasetLineChart rows={rows} config={activeChartConfig} />
+            </div>
+          )}
+          {chartSuccess && <p role="status" style={{ color: '#15803d' }}>{chartSuccess}</p>}
+
           {entry.data.length > 0 ? (
             <div style={{ overflowX: 'auto', backgroundColor: '#ffffff', border: '1px solid #e2e8f0', borderRadius: '8px' }}>
               <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left' }}>
@@ -319,6 +466,108 @@ function DetailedPageView() {
           </h1>
           {loadError && <p role="alert" style={{ color: '#b91c1c' }}>{loadError}</p>}
         </section>
+      )}
+      <div style={{ position: 'fixed', left: '24px', bottom: '24px', zIndex: 10, display: 'flex', gap: '8px' }}>
+        <button
+          type="button"
+          onClick={() => (isChartEditorOpen ? setIsChartEditorOpen(false) : openChartEditor())}
+          disabled={!entry || rows.length === 0 || isChartLoading || isChartDeleting}
+          style={{
+            padding: '11px 16px',
+            backgroundColor: '#2563eb',
+            color: '#ffffff',
+            border: 'none',
+            borderRadius: '6px',
+            boxShadow: '0 4px 12px rgba(15, 23, 42, 0.2)',
+            cursor: 'pointer',
+            fontSize: '14px',
+            fontWeight: '600',
+          }}
+        >
+          {isChartEditorOpen ? 'Close chart setup' : activeChartConfig ? 'Edit chart' : 'Add chart'}
+        </button>
+      </div>
+      {isChartEditorOpen && entry && (
+        <form
+          onSubmit={handleSaveChart}
+          style={{
+            position: 'fixed',
+            left: '24px',
+            bottom: '76px',
+            zIndex: 10,
+            width: 'min(340px, calc(100vw - 48px))',
+            boxSizing: 'border-box',
+            padding: '20px',
+            backgroundColor: '#ffffff',
+            border: '1px solid #cbd5e1',
+            borderRadius: '8px',
+            boxShadow: '0 8px 24px rgba(15, 23, 42, 0.18)',
+          }}
+        >
+          <h2 style={{ margin: '0 0 12px', fontSize: '20px' }}>Configure line chart</h2>
+          <label style={{ display: 'block', marginBottom: '12px', fontSize: '14px' }}>
+            Chart type
+            <select
+              value="line"
+              disabled
+              style={{ display: 'block', width: '100%', marginTop: '4px', padding: '8px', boxSizing: 'border-box' }}
+            >
+              <option value="line">Line</option>
+            </select>
+          </label>
+          <label style={{ display: 'block', marginBottom: '12px', fontSize: '14px' }}>
+            X-axis column (date or other value)
+            <select
+              value={chartDraft.xColumn}
+              onChange={(event) => setChartDraft((current) => ({ ...current, xColumn: event.target.value }))}
+              required
+              style={{ display: 'block', width: '100%', marginTop: '4px', padding: '8px', boxSizing: 'border-box' }}
+            >
+              {columns.map((column) => <option key={column} value={column}>{column}</option>)}
+            </select>
+          </label>
+          <label style={{ display: 'block', marginBottom: '12px', fontSize: '14px' }}>
+            Y-axis column (numeric)
+            <select
+              value={chartDraft.yColumn}
+              onChange={(event) => setChartDraft((current) => ({ ...current, yColumn: event.target.value }))}
+              required
+              style={{ display: 'block', width: '100%', marginTop: '4px', padding: '8px', boxSizing: 'border-box' }}
+            >
+              {numericColumns.map((column) => <option key={column} value={column}>{column}</option>)}
+            </select>
+          </label>
+          {numericColumns.length === 0 && (
+            <p style={{ color: '#b91c1c', fontSize: '13px' }}>This dataset has no numeric columns to use for the Y-axis.</p>
+          )}
+          {chartError && <p role="alert" style={{ color: '#b91c1c', fontSize: '13px' }}>{chartError}</p>}
+          <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '8px', flexWrap: 'wrap' }}>
+            {activeChartConfig && (
+              <button
+                type="button"
+                onClick={handleDeleteChart}
+                disabled={isChartDeleting || isChartSaving}
+                style={{
+                  marginRight: 'auto',
+                  padding: '8px 12px',
+                  color: '#b91c1c',
+                  border: '1px solid #b91c1c',
+                  borderRadius: '4px',
+                  backgroundColor: '#ffffff',
+                  cursor: 'pointer',
+                }}
+              >
+                {isChartDeleting ? 'Removing...' : 'Remove chart'}
+              </button>
+            )}
+            <button type="button" onClick={() => setIsChartEditorOpen(false)} disabled={isChartSaving} style={{ padding: '8px 12px' }}>
+              Cancel
+            </button>
+            <button type="submit" disabled={isChartSaving || numericColumns.length === 0} style={{ padding: '8px 12px' }}>
+              {isChartSaving ? 'Saving...' : 'Save chart'}
+            </button>
+          </div>
+        </form>
       )}
       {entry && rows.length > 0 && (
         <div style={{ position: 'fixed', right: '24px', bottom: '24px', zIndex: 10 }}>
