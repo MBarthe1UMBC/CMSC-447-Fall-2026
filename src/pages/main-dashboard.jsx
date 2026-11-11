@@ -2,6 +2,8 @@ import React, { useEffect, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import UserProfileCard from '../utilities/UserProfileCard';
 import { getDepartmentOfficeDatasets } from '../../supabase-functions.js/office-database-calls/officeDatabaseRead';
+import { getDepartmentDatasetChartConfigs } from '../../supabase-functions.js/office-database-calls/officeDatabaseCharts';
+import DatasetLineChart from '../utilities/DatasetLineChart';
 
 function MainDashboard() {
   const location = useLocation();
@@ -11,6 +13,8 @@ function MainDashboard() {
   const [selectedId, setSelectedId] = useState(() => location.state?.selectedId ?? null);
   const [isLoading, setIsLoading] = useState(true);
   const [loadError, setLoadError] = useState('');
+  const [chartConfigs, setChartConfigs] = useState({});
+  const [chartLoadError, setChartLoadError] = useState('');
 
   useEffect(() => {
     let isMounted = true;
@@ -25,6 +29,21 @@ function MainDashboard() {
               ? currentId
               : departmentDatasets[0]?.id ?? null,
           );
+        }
+
+        try {
+          const configs = await getDepartmentDatasetChartConfigs();
+          if (isMounted) {
+            setChartConfigs(Object.fromEntries(configs.map(({ dataset_name: datasetName, config }) => [
+              datasetName,
+              config,
+            ])));
+          }
+        } catch (error) {
+          console.error('Unable to load dataset chart configurations:', error);
+          if (isMounted) {
+            setChartLoadError(error instanceof Error ? error.message : 'Unable to load chart configurations.');
+          }
         }
       } catch (error) {
         console.error('Unable to load the department dataset:', error);
@@ -120,6 +139,19 @@ function MainDashboard() {
             <p style={{ color: '#475569', fontSize: '16px', lineHeight: '1.5' }}>
               {activeEntry.content}
             </p>
+            {chartConfigs[activeEntry.id] && (
+              <div style={{ maxWidth: '900px', marginTop: '24px', padding: '20px', backgroundColor: '#ffffff', border: '1px solid #e2e8f0', borderRadius: '8px' }}>
+                <DatasetLineChart
+                  rows={activeEntry.data}
+                  config={chartConfigs[activeEntry.id]}
+                />
+              </div>
+            )}
+            {chartLoadError && (
+              <p role="alert" style={{ color: '#b91c1c' }}>
+                Chart configuration unavailable: {chartLoadError}
+              </p>
+            )}
             <button
               type="button"
               onClick={() => navigate(`/dashboard/${encodeURIComponent(activeEntry.id)}/data`, { state: { entry: activeEntry, entries, selectedId } })}
