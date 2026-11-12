@@ -44,6 +44,10 @@ function DetailedPageView() {
   const [uploadMessage, setUploadMessage] = useState('');
   const [uploadError, setUploadError] = useState('');
   const fileInputRef = useRef(null);
+  const [sortColumn, setSortColumn] = useState(null);
+  const [sortDirection, setSortDirection] = useState('asc');
+  const [filterColumn, setFilterColumn] = useState('');
+  const [filterValue, setFilterValue] = useState('');
 
   useEffect(() => {
     if (entry) {
@@ -96,6 +100,35 @@ function DetailedPageView() {
   );
   const idColumn = columns[0];
   const currentRow = rows[editingRowIndex];
+  const filteredRows = filterColumn && filterValue.trim() !== ''
+    ? rows.filter((row) =>
+        String(row[filterColumn] ?? '').toLowerCase().includes(filterValue.trim().toLowerCase()),
+      )
+    : rows;
+  const sortedRows = sortColumn
+    ? [...filteredRows].sort((a, b) => {
+        const first = a[sortColumn];
+        const second = b[sortColumn];
+        if (first == null) {
+          return 1;
+        }
+        if (second == null) {
+          return -1;
+        }
+        const result = typeof first === 'number' && typeof second === 'number'
+          ? first - second
+          : String(first).localeCompare(String(second), undefined, { numeric: true });
+        return sortDirection === 'asc' ? result : -result;
+      })
+    : filteredRows;
+  const handleSort = (column) => {
+    if (sortColumn === column) {
+      setSortDirection(sortDirection === 'asc' ? 'desc' : 'asc');
+    } else {
+      setSortColumn(column);
+      setSortDirection('asc');
+    }
+  };
   const isChartLoading = Boolean(entry?.id && chartLoadedForDatasetId !== entry.id);
   const activeChartConfig = chartConfigDatasetId === entry?.id ? chartConfig : null;
 
@@ -397,9 +430,46 @@ function DetailedPageView() {
       {entry ? (
         <section style={{ maxWidth: '1000px', margin: '32px auto' }}>
           <h1 style={{ margin: '0 0 8px', fontSize: '32px', letterSpacing: 'normal' }}>{entry.title} dataset</h1>
-          <p style={{ marginBottom: '24px', color: '#475569' }}>
-            {entry.data.length} {entry.data.length === 1 ? 'record' : 'records'}
+                   <p style={{ marginBottom: '16px', color: '#475569' }}>
+            {filteredRows.length === rows.length
+              ? `${rows.length} ${rows.length === 1 ? 'record' : 'records'}`
+              : `Showing ${filteredRows.length} of ${rows.length} records`}
           </p>
+
+          {rows.length > 0 && (
+            <div style={{ display: 'flex', gap: '8px', marginBottom: '16px', flexWrap: 'wrap' }}>
+              <select
+                value={filterColumn}
+                onChange={(event) => setFilterColumn(event.target.value)}
+                style={{ padding: '8px', border: '1px solid #cbd5e1', borderRadius: '6px', fontSize: '14px' }}
+              >
+                <option value="">Filter by column...</option>
+                {columns.map((column) => (
+                  <option key={column} value={column}>{column}</option>
+                ))}
+              </select>
+              <input
+                type="text"
+                value={filterValue}
+                onChange={(event) => setFilterValue(event.target.value)}
+                placeholder="Type to filter"
+                disabled={!filterColumn}
+                style={{ padding: '8px', border: '1px solid #cbd5e1', borderRadius: '6px', fontSize: '14px', minWidth: '200px' }}
+              />
+              {(filterColumn || filterValue) && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setFilterColumn('');
+                    setFilterValue('');
+                  }}
+                  style={{ padding: '8px 12px', backgroundColor: '#ffffff', border: '1px solid #cbd5e1', borderRadius: '6px', cursor: 'pointer', fontSize: '14px' }}
+                >
+                  Clear
+                </button>
+              )}
+            </div>
+          )}
 
           {chartLoadError && <p role="alert" style={{ color: '#b91c1c' }}>Chart configuration unavailable: {chartLoadError}</p>}
           {chartError && !isChartEditorOpen && <p role="alert" style={{ color: '#b91c1c' }}>{chartError}</p>}
@@ -419,7 +489,10 @@ function DetailedPageView() {
                       <th
                         key={column}
                         scope="col"
+                        onClick={() => handleSort(column)}
+        
                         style={{
+                          cursor: 'pointer',
                           padding: '12px 16px',
                           backgroundColor: '#f1f5f9',
                           borderBottom: '1px solid #e2e8f0',
@@ -430,19 +503,20 @@ function DetailedPageView() {
                         }}
                       >
                         {column.replace(/([A-Z])/g, ' $1')}
+                        {sortColumn === column ? (sortDirection === 'asc' ? ' ▲' : ' ▼') : ''}
                       </th>
                     ))}
                   </tr>
                 </thead>
                 <tbody>
-                  {entry.data.map((record, index) => (
+                  {sortedRows.map((record, index) => (
                     <tr key={`${entry.id}-${index}`}>
                       {columns.map((column) => (
                         <td
                           key={column}
                           style={{
                             padding: '12px 16px',
-                            borderBottom: index === entry.data.length - 1 ? 'none' : '1px solid #e2e8f0',
+                            borderBottom: index === sortedRows.length - 1 ? 'none' : '1px solid #e2e8f0',
                             color: '#475569',
                             fontSize: '14px',
                           }}
