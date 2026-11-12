@@ -1,6 +1,30 @@
 import { getLoggedInUserInfo } from '../user-login/userHelper';
 import { supabase } from '../user-login/supabaseClient';
 
+const SCHEMA_CACHE_RETRIES = 5;
+
+const delay = (milliseconds) => new Promise((resolve) => {
+  setTimeout(resolve, milliseconds);
+});
+
+async function getDatasetRows(tableName) {
+  for (let attempt = 0; ; attempt++) {
+    const { data, error } = await supabase
+      .from(tableName)
+      .select('*');
+
+    if (!error) {
+      return data ?? [];
+    }
+
+    if (error.code !== 'PGRST205' || attempt === SCHEMA_CACHE_RETRIES) {
+      throw new Error(`Could not load dataset "${tableName}": ${error.message}`);
+    }
+
+    await delay(250 * (2 ** attempt));
+  }
+}
+
 export async function getDepartmentOfficeDatasets() {
   const user = await getLoggedInUserInfo();
   const department = user.department?.trim();
@@ -18,20 +42,12 @@ export async function getDepartmentOfficeDatasets() {
   }
 
   const datasets = await Promise.all((tableNames ?? []).map(async ({ table_name: tableName }) => {
-    const { data, error } = await supabase
-      .from(tableName)
-      .select('*');
-
-    if (error) {
-      throw new Error(`Could not load dataset "${tableName}": ${error.message}`);
-    }
-
     return {
       id: tableName,
       title: tableName.replace(`[${department}] `, ''),
       content: `Dataset for the ${department} department.`,
       department,
-      data: data ?? [],
+      data: await getDatasetRows(tableName),
     };
   }));
 
