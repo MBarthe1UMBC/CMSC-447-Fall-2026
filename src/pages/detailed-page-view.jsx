@@ -139,7 +139,7 @@ function DetailedPageView() {
 
   const openChartEditor = () => {
     const savedChartType = chartConfigDatasetId === entry?.id
-      && ['line', 'pie'].includes(chartConfig?.type)
+      && ['line', 'pie', 'bar'].includes(chartConfig?.type)
       ? chartConfig.type
       : 'line';
     const savedXColumn = chartConfigDatasetId === entry?.id
@@ -179,16 +179,16 @@ function DetailedPageView() {
     setChartSuccess('');
 
     try {
-      if (chartDraft.type === 'pie') {
+      if (chartDraft.type === 'pie' || chartDraft.type === 'bar') {
         if (!chartDraft.labelColumn) {
-          throw new Error('Choose a column to count labels for the pie chart.');
+          throw new Error('Choose a column to count labels for the chart.');
         }
       } else if (!chartDraft.xColumn || !chartDraft.yColumn || chartDraft.xColumn === chartDraft.yColumn) {
         throw new Error('Choose two different columns for the chart axes.');
       }
 
-      const config = chartDraft.type === 'pie'
-        ? { type: 'pie', labelColumn: chartDraft.labelColumn }
+      const config = chartDraft.type === 'pie' || chartDraft.type === 'bar'
+        ? { type: chartDraft.type, labelColumn: chartDraft.labelColumn }
         : {
           type: 'line',
           xColumn: chartDraft.xColumn,
@@ -526,7 +526,7 @@ function DetailedPageView() {
           }}
         >
           <h2 style={{ margin: '0 0 12px', fontSize: '20px' }}>
-            Configure {chartDraft.type === 'pie' ? 'pie' : 'line'} chart
+            Configure {chartDraft.type} chart
           </h2>
           <label style={{ display: 'block', marginBottom: '12px', fontSize: '14px' }}>
             Chart type
@@ -540,11 +540,12 @@ function DetailedPageView() {
             >
               <option value="line">Line</option>
               <option value="pie">Pie</option>
+              <option value="bar">Bar</option>
             </select>
           </label>
-          {chartDraft.type === 'pie' ? (
+          {chartDraft.type === 'pie' || chartDraft.type === 'bar' ? (
             <label style={{ display: 'block', marginBottom: '12px', fontSize: '14px' }}>
-              Label column (each unique value becomes a slice)
+              Label column (each unique value is counted)
               <select
                 value={chartDraft.labelColumn}
                 onChange={(event) => setChartDraft((current) => ({ ...current, labelColumn: event.target.value }))}
