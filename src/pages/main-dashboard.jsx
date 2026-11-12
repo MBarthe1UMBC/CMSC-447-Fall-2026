@@ -1,9 +1,11 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import UserProfileCard from '../utilities/UserProfileCard';
 import { getDepartmentOfficeDatasets } from '../../supabase-functions.js/office-database-calls/officeDatabaseRead';
 import { getDepartmentDatasetChartConfigs } from '../../supabase-functions.js/office-database-calls/officeDatabaseCharts';
 import DatasetLineChart from '../utilities/DatasetLineChart';
+import { parseCsv } from '../utilities/parseCsv';
+import { createDepartmentDataset } from '../../supabase-functions.js/office-database-calls/createDepartmentDataset';
 
 function MainDashboard() {
   const location = useLocation();
@@ -15,6 +17,11 @@ function MainDashboard() {
   const [loadError, setLoadError] = useState('');
   const [chartConfigs, setChartConfigs] = useState({});
   const [chartLoadError, setChartLoadError] = useState('');
+  const [newDatasetName, setNewDatasetName] = useState('');
+  const [isCreating, setIsCreating] = useState(false);
+  const [createMessage, setCreateMessage] = useState('');
+  const [createError, setCreateError] = useState('');
+  const newDatasetInputRef = useRef(null);
 
   useEffect(() => {
     let isMounted = true;
@@ -69,6 +76,29 @@ function MainDashboard() {
   const handleLogout = () => {
     navigate('/');
   };
+  const handleNewDataset = async (event) => {
+    const file = event.target.files?.[0];
+    if (!file) {
+      return;
+    }
+
+    setIsCreating(true);
+    setCreateError('');
+    setCreateMessage('');
+
+    try {
+      const name = newDatasetName.trim() || file.name.replace(/\.csv$/i, '');
+      const csvRows = parseCsv(await file.text());
+      await createDepartmentDataset(name, csvRows);
+      window.location.reload();
+    } catch (error) {
+      console.error('Unable to create dataset:', error);
+      setCreateError(error instanceof Error ? error.message : 'Unable to create dataset.');
+    } finally {
+      setIsCreating(false);
+      event.target.value = '';
+    }
+  }; 
 
   return (
     <div style={{ display: 'flex', height: '100vh', fontFamily: 'sans-serif' }}>
@@ -125,6 +155,41 @@ function MainDashboard() {
               {entry.title}
             </div>
           ))}
+        </div>
+                <div style={{ borderTop: '1px solid #e2e8f0', marginTop: '12px', paddingTop: '12px', display: 'flex', flexDirection: 'column', gap: '8px' }}>
+          <input
+            type="text"
+            value={newDatasetName}
+            onChange={(event) => setNewDatasetName(event.target.value)}
+            placeholder="New dataset name"
+            style={{ padding: '8px', border: '1px solid #cbd5e1', borderRadius: '6px', fontSize: '14px' }}
+          />
+          <input
+            ref={newDatasetInputRef}
+            type="file"
+            accept=".csv"
+            onChange={handleNewDataset}
+            style={{ display: 'none' }}
+          />
+          <button
+            type="button"
+            onClick={() => newDatasetInputRef.current?.click()}
+            disabled={isCreating}
+            style={{
+              padding: '10px 12px',
+              backgroundColor: '#7c3aed',
+              color: '#ffffff',
+              border: 'none',
+              borderRadius: '6px',
+              cursor: isCreating ? 'wait' : 'pointer',
+              fontSize: '14px',
+              fontWeight: '600',
+            }}
+          >
+            {isCreating ? 'Creating...' : 'Upload CSV as new dataset'}
+          </button>
+          {createError && <p role="alert" style={{ margin: 0, color: '#b91c1c', fontSize: '13px' }}>{createError}</p>}
+          {createMessage && <p role="status" style={{ margin: 0, color: '#15803d', fontSize: '13px' }}>{createMessage}</p>}
         </div>
       </div>
 
