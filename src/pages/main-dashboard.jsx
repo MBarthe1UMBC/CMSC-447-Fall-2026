@@ -89,18 +89,8 @@ function MainDashboard() {
     try {
       const name = newDatasetName.trim() || file.name.replace(/\.csv$/i, '');
       const csvRows = parseCsv(await file.text());
-      const newTable = await createDepartmentDataset(name, csvRows);
-
-      setNewDatasetName('');
-      setCreateMessage(`Created ${name} with ${csvRows.length} ${csvRows.length === 1 ? 'row' : 'rows'}.`);
-
-      try {
-        const departmentDatasets = await getDepartmentOfficeDatasets();
-        setEntries(departmentDatasets);
-        setSelectedId(newTable);
-      } catch {
-        setCreateMessage(`Created ${name}. Refresh the page to see it.`);
-      }
+      await createDepartmentDataset(name, csvRows);
+      window.location.reload();
     } catch (error) {
       console.error('Unable to create dataset:', error);
       setCreateError(error instanceof Error ? error.message : 'Unable to create dataset.');
