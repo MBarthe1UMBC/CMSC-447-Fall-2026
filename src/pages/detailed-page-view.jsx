@@ -48,6 +48,9 @@ function DetailedPageView() {
   const [sortDirection, setSortDirection] = useState('asc');
   const [filterColumn, setFilterColumn] = useState('');
   const [filterValue, setFilterValue] = useState('');
+  const [dateColumn, setDateColumn] = useState('');
+  const [startDate, setStartDate] = useState('');
+  const [endDate, setEndDate] = useState('');
 
   useEffect(() => {
     if (entry) {
@@ -100,11 +103,26 @@ function DetailedPageView() {
   );
   const idColumn = columns[0];
   const currentRow = rows[editingRowIndex];
-  const filteredRows = filterColumn && filterValue.trim() !== ''
-    ? rows.filter((row) =>
-        String(row[filterColumn] ?? '').toLowerCase().includes(filterValue.trim().toLowerCase()),
-      )
-    : rows;
+    const dateColumns = columns.filter((column) => {
+    const values = rows.map((row) => row[column]).filter((value) => value != null && value !== '');
+    return values.length > 0 && values.every((value) => /^\d{4}-\d{2}-\d{2}/.test(String(value)));
+  });
+
+  const filteredRows = rows.filter((row) => {
+    if (filterColumn && filterValue.trim() !== '') {
+      const cell = String(row[filterColumn] ?? '').toLowerCase();
+      if (!cell.includes(filterValue.trim().toLowerCase())) {
+        return false;
+      }
+    }
+    if (dateColumn && (startDate || endDate)) {
+      const date = String(row[dateColumn] ?? '').slice(0, 10);
+      if (!date || (startDate && date < startDate) || (endDate && date > endDate)) {
+        return false;
+      }
+    }
+    return true;
+  });
   const sortedRows = sortColumn
     ? [...filteredRows].sort((a, b) => {
         const first = a[sortColumn];
@@ -456,18 +474,51 @@ function DetailedPageView() {
                 disabled={!filterColumn}
                 style={{ padding: '8px', border: '1px solid #cbd5e1', borderRadius: '6px', fontSize: '14px', minWidth: '200px' }}
               />
-              {(filterColumn || filterValue) && (
+              {(filterColumn || filterValue || dateColumn || startDate || endDate) && (
                 <button
                   type="button"
                   onClick={() => {
                     setFilterColumn('');
                     setFilterValue('');
+                    setDateColumn('');
+                    setStartDate('');
+                    setEndDate('');
                   }}
                   style={{ padding: '8px 12px', backgroundColor: '#ffffff', border: '1px solid #cbd5e1', borderRadius: '6px', cursor: 'pointer', fontSize: '14px' }}
                 >
                   Clear
                 </button>
               )}
+            </div>
+          )}
+          
+          {dateColumns.length > 0 && (
+            <div style={{ display: 'flex', gap: '8px', marginBottom: '16px', flexWrap: 'wrap', alignItems: 'center' }}>
+              <select
+                value={dateColumn}
+                onChange={(event) => setDateColumn(event.target.value)}
+                style={{ padding: '8px', border: '1px solid #cbd5e1', borderRadius: '6px', fontSize: '14px' }}
+              >
+                <option value="">Filter by date...</option>
+                {dateColumns.map((column) => (
+                  <option key={column} value={column}>{column}</option>
+                ))}
+              </select>
+              <input
+                type="date"
+                value={startDate}
+                onChange={(event) => setStartDate(event.target.value)}
+                disabled={!dateColumn}
+                style={{ padding: '8px', border: '1px solid #cbd5e1', borderRadius: '6px', fontSize: '14px' }}
+              />
+              <span style={{ color: '#475569', fontSize: '14px' }}>to</span>
+              <input
+                type="date"
+                value={endDate}
+                onChange={(event) => setEndDate(event.target.value)}
+                disabled={!dateColumn}
+                style={{ padding: '8px', border: '1px solid #cbd5e1', borderRadius: '6px', fontSize: '14px' }}
+              />
             </div>
           )}
 
