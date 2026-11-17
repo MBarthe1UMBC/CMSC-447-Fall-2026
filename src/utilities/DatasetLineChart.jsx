@@ -1,6 +1,6 @@
 import React from 'react';
 import { Chart as ChartJS, registerables } from 'chart.js';
-import { Line, Pie } from 'react-chartjs-2';
+import { Bar, Line, Pie } from 'react-chartjs-2';
 
 ChartJS.register(...registerables);
 
@@ -9,7 +9,7 @@ function DatasetLineChart({ rows, config }) {
     return null;
   }
 
-  if (config.type === 'pie' && config.labelColumn) {
+  if (['pie', 'bar'].includes(config.type) && config.labelColumn) {
     const labelCounts = new Map();
     rows.forEach((row) => {
       const value = row[config.labelColumn];
@@ -38,6 +38,41 @@ function DatasetLineChart({ rows, config }) {
       '#ca8a04',
       '#4f46e5',
     ];
+
+    if (config.type === 'bar') {
+      return (
+        <div style={{ position: 'relative', width: '100%', height: '360px' }}>
+          <Bar
+            data={{
+              labels,
+              datasets: [{
+                label: 'Count',
+                data: labels.map((label) => labelCounts.get(label)),
+                backgroundColor: '#2563eb',
+              }],
+            }}
+            options={{
+              responsive: true,
+              maintainAspectRatio: false,
+              plugins: {
+                legend: { display: false },
+                title: { display: true, text: `Count by ${config.labelColumn}` },
+              },
+              scales: {
+                x: {
+                  title: { display: true, text: config.labelColumn },
+                },
+                y: {
+                  title: { display: true, text: 'Count' },
+                  beginAtZero: true,
+                  ticks: { precision: 0 },
+                },
+              },
+            }}
+          />
+        </div>
+      );
+    }
 
     return (
       <div style={{ position: 'relative', width: '100%', height: '360px' }}>
