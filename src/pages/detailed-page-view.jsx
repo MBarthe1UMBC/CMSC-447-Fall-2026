@@ -12,6 +12,7 @@ import {
   saveDatasetChartConfig,
 } from '../../supabase-functions.js/office-database-calls/officeDatabaseCharts';
 import DatasetLineChart from '../utilities/DatasetLineChart';
+import { filterDatasetRows } from '../utilities/filterDatasetRows';
 
 import {parseCsv} from '../utilities/parseCsv';
 import { deleteOfficeDatasetRow } from '../../supabase-functions.js/office-database-calls/officeDatabaseDelete';
@@ -46,10 +47,18 @@ function DetailedPageView() {
   const [chartError, setChartError] = useState('');
   const [chartLoadError, setChartLoadError] = useState('');
   const [chartSuccess, setChartSuccess] = useState('');
+  const [isFilterSaving, setIsFilterSaving] = useState(false);
   const [isUploading, setIsUploading] = useState(false);
   const [uploadMessage, setUploadMessage] = useState('');
   const [uploadError, setUploadError] = useState('');
   const fileInputRef = useRef(null);
+  const [sortColumn, setSortColumn] = useState(null);
+  const [sortDirection, setSortDirection] = useState('asc');
+  const [filterColumn, setFilterColumn] = useState('');
+  const [filterValue, setFilterValue] = useState('');
+  const [dateColumn, setDateColumn] = useState('');
+  const [startDate, setStartDate] = useState('');
+  const [endDate, setEndDate] = useState('');
 
   useEffect(() => {
     if (entry) {
@@ -102,8 +111,64 @@ function DetailedPageView() {
   );
   const idColumn = columns[0];
   const currentRow = rows[editingRowIndex];
+    const dateColumns = columns.filter((column) => {
+    const values = rows.map((row) => row[column]).filter((value) => value != null && value !== '');
+    return values.length > 0 && values.every((value) => /^\d{4}-\d{2}-\d{2}/.test(String(value)));
+  });
+
+  const currentFilters = { filterColumn, filterValue, dateColumn, startDate, endDate };
+  const filteredRows = filterDatasetRows(rows, currentFilters);
+  const sortedRows = sortColumn
+    ? [...filteredRows].sort((a, b) => {
+        const first = a[sortColumn];
+        const second = b[sortColumn];
+        if (first == null) {
+          return 1;
+        }
+        if (second == null) {
+          return -1;
+        }
+        const result = typeof first === 'number' && typeof second === 'number'
+          ? first - second
+          : String(first).localeCompare(String(second), undefined, { numeric: true });
+        return sortDirection === 'asc' ? result : -result;
+      })
+    : filteredRows;
+  const handleSort = (column) => {
+    if (sortColumn === column) {
+      setSortDirection(sortDirection === 'asc' ? 'desc' : 'asc');
+    } else {
+      setSortColumn(column);
+      setSortDirection('asc');
+    }
+  };
   const isChartLoading = Boolean(entry?.id && chartLoadedForDatasetId !== entry.id);
   const activeChartConfig = chartConfigDatasetId === entry?.id ? chartConfig : null;
+
+  const handleSaveChartFilters = async () => {
+    if (!activeChartConfig) {
+      return;
+    }
+
+    setIsFilterSaving(true);
+    setChartError('');
+    setChartSuccess('');
+
+    try {
+      const savedConfig = await saveDatasetChartConfig(entry.id, {
+        ...activeChartConfig,
+        filters: currentFilters,
+      });
+      setChartConfig(savedConfig);
+      setChartConfigDatasetId(entry.id);
+      setChartSuccess('Current filters saved to the dashboard chart.');
+    } catch (error) {
+      console.error('Unable to save dataset chart filters:', error);
+      setChartError(error instanceof Error ? error.message : 'Unable to save chart filters.');
+    } finally {
+      setIsFilterSaving(false);
+    }
+  };
 
   useEffect(() => {
     if (!entry?.id) {
@@ -454,15 +519,95 @@ function DetailedPageView() {
       {entry ? (
         <section style={{ maxWidth: '1000px', margin: '32px auto' }}>
           <h1 style={{ margin: '0 0 8px', fontSize: '32px', letterSpacing: 'normal' }}>{entry.title} dataset</h1>
-          <p style={{ marginBottom: '24px', color: '#475569' }}>
-            {entry.data.length} {entry.data.length === 1 ? 'record' : 'records'}
+                   <p style={{ marginBottom: '16px', color: '#475569' }}>
+            {filteredRows.length === rows.length
+              ? `${rows.length} ${rows.length === 1 ? 'record' : 'records'}`
+              : `Showing ${filteredRows.length} of ${rows.length} records`}
           </p>
+
+          {rows.length > 0 && (
+            <div style={{ display: 'flex', gap: '8px', marginBottom: '16px', flexWrap: 'wrap' }}>
+              <select
+                value={filterColumn}
+                onChange={(event) => setFilterColumn(event.target.value)}
+                style={{ padding: '8px', border: '1px solid #cbd5e1', borderRadius: '6px', fontSize: '14px' }}
+              >
+                <option value="">Filter by column...</option>
+                {columns.map((column) => (
+                  <option key={column} value={column}>{column}</option>
+                ))}
+              </select>
+              <input
+                type="text"
+                value={filterValue}
+                onChange={(event) => setFilterValue(event.target.value)}
+                placeholder="Type to filter"
+                disabled={!filterColumn}
+                style={{ padding: '8px', border: '1px solid #cbd5e1', borderRadius: '6px', fontSize: '14px', minWidth: '200px' }}
+              />
+              {(filterColumn || filterValue || dateColumn || startDate || endDate) && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setFilterColumn('');
+                    setFilterValue('');
+                    setDateColumn('');
+                    setStartDate('');
+                    setEndDate('');
+                  }}
+                  style={{ padding: '8px 12px', backgroundColor: '#ffffff', border: '1px solid #cbd5e1', borderRadius: '6px', cursor: 'pointer', fontSize: '14px' }}
+                >
+                  Clear
+                </button>
+              )}
+              {activeChartConfig && (
+                <button
+                  type="button"
+                  onClick={handleSaveChartFilters}
+                  disabled={isFilterSaving || isChartSaving || isChartDeleting}
+                  style={{ padding: '8px 12px', backgroundColor: '#2563eb', color: '#ffffff', border: 'none', borderRadius: '6px', cursor: 'pointer', fontSize: '14px' }}
+                >
+                  {isFilterSaving ? 'Saving...' : 'Save filtered chart'}
+                </button>
+              )}
+            </div>
+          )}
+          
+          {dateColumns.length > 0 && (
+            <div style={{ display: 'flex', gap: '8px', marginBottom: '16px', flexWrap: 'wrap', alignItems: 'center' }}>
+              <select
+                value={dateColumn}
+                onChange={(event) => setDateColumn(event.target.value)}
+                style={{ padding: '8px', border: '1px solid #cbd5e1', borderRadius: '6px', fontSize: '14px' }}
+              >
+                <option value="">Filter by date...</option>
+                {dateColumns.map((column) => (
+                  <option key={column} value={column}>{column}</option>
+                ))}
+              </select>
+              <input
+                type="date"
+                value={startDate}
+                onChange={(event) => setStartDate(event.target.value)}
+                disabled={!dateColumn}
+                style={{ padding: '8px', border: '1px solid #cbd5e1', borderRadius: '6px', fontSize: '14px' }}
+              />
+              <span style={{ color: '#475569', fontSize: '14px' }}>to</span>
+              <input
+                type="date"
+                value={endDate}
+                onChange={(event) => setEndDate(event.target.value)}
+                disabled={!dateColumn}
+                style={{ padding: '8px', border: '1px solid #cbd5e1', borderRadius: '6px', fontSize: '14px' }}
+              />
+            </div>
+          )}
 
           {chartLoadError && <p role="alert" style={{ color: '#b91c1c' }}>Chart configuration unavailable: {chartLoadError}</p>}
           {chartError && !isChartEditorOpen && <p role="alert" style={{ color: '#b91c1c' }}>{chartError}</p>}
           {activeChartConfig && (
             <div style={{ marginBottom: '24px', padding: '20px', backgroundColor: '#ffffff', border: '1px solid #e2e8f0', borderRadius: '8px' }}>
-              <DatasetLineChart rows={rows} config={activeChartConfig} />
+              <DatasetLineChart rows={filteredRows} config={activeChartConfig} />
             </div>
           )}
           {chartSuccess && <p role="status" style={{ color: '#15803d' }}>{chartSuccess}</p>}
@@ -476,7 +621,10 @@ function DetailedPageView() {
                       <th
                         key={column}
                         scope="col"
+                        onClick={() => handleSort(column)}
+        
                         style={{
+                          cursor: 'pointer',
                           padding: '12px 16px',
                           backgroundColor: '#f1f5f9',
                           borderBottom: '1px solid #e2e8f0',
@@ -487,19 +635,20 @@ function DetailedPageView() {
                         }}
                       >
                         {column.replace(/([A-Z])/g, ' $1')}
+                        {sortColumn === column ? (sortDirection === 'asc' ? ' ▲' : ' ▼') : ''}
                       </th>
                     ))}
                   </tr>
                 </thead>
                 <tbody>
-                  {entry.data.map((record, index) => (
+                  {sortedRows.map((record, index) => (
                     <tr key={`${entry.id}-${index}`}>
                       {columns.map((column) => (
                         <td
                           key={column}
                           style={{
                             padding: '12px 16px',
-                            borderBottom: index === entry.data.length - 1 ? 'none' : '1px solid #e2e8f0',
+                            borderBottom: index === sortedRows.length - 1 ? 'none' : '1px solid #e2e8f0',
                             color: '#475569',
                             fontSize: '14px',
                           }}
