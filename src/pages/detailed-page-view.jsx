@@ -12,6 +12,7 @@ import {
   saveDatasetChartConfig,
 } from '../../supabase-functions.js/office-database-calls/officeDatabaseCharts';
 import DatasetLineChart from '../utilities/DatasetLineChart';
+import { filterDatasetRows } from '../utilities/filterDatasetRows';
 
 import {parseCsv} from '../utilities/parseCsv';
 function DetailedPageView() {
@@ -40,6 +41,7 @@ function DetailedPageView() {
   const [chartError, setChartError] = useState('');
   const [chartLoadError, setChartLoadError] = useState('');
   const [chartSuccess, setChartSuccess] = useState('');
+  const [isFilterSaving, setIsFilterSaving] = useState(false);
   const [isUploading, setIsUploading] = useState(false);
   const [uploadMessage, setUploadMessage] = useState('');
   const [uploadError, setUploadError] = useState('');
@@ -108,21 +110,8 @@ function DetailedPageView() {
     return values.length > 0 && values.every((value) => /^\d{4}-\d{2}-\d{2}/.test(String(value)));
   });
 
-  const filteredRows = rows.filter((row) => {
-    if (filterColumn && filterValue.trim() !== '') {
-      const cell = String(row[filterColumn] ?? '').toLowerCase();
-      if (!cell.includes(filterValue.trim().toLowerCase())) {
-        return false;
-      }
-    }
-    if (dateColumn && (startDate || endDate)) {
-      const date = String(row[dateColumn] ?? '').slice(0, 10);
-      if (!date || (startDate && date < startDate) || (endDate && date > endDate)) {
-        return false;
-      }
-    }
-    return true;
-  });
+  const currentFilters = { filterColumn, filterValue, dateColumn, startDate, endDate };
+  const filteredRows = filterDatasetRows(rows, currentFilters);
   const sortedRows = sortColumn
     ? [...filteredRows].sort((a, b) => {
         const first = a[sortColumn];
@@ -149,6 +138,31 @@ function DetailedPageView() {
   };
   const isChartLoading = Boolean(entry?.id && chartLoadedForDatasetId !== entry.id);
   const activeChartConfig = chartConfigDatasetId === entry?.id ? chartConfig : null;
+
+  const handleSaveChartFilters = async () => {
+    if (!activeChartConfig) {
+      return;
+    }
+
+    setIsFilterSaving(true);
+    setChartError('');
+    setChartSuccess('');
+
+    try {
+      const savedConfig = await saveDatasetChartConfig(entry.id, {
+        ...activeChartConfig,
+        filters: currentFilters,
+      });
+      setChartConfig(savedConfig);
+      setChartConfigDatasetId(entry.id);
+      setChartSuccess('Current filters saved to the dashboard chart.');
+    } catch (error) {
+      console.error('Unable to save dataset chart filters:', error);
+      setChartError(error instanceof Error ? error.message : 'Unable to save chart filters.');
+    } finally {
+      setIsFilterSaving(false);
+    }
+  };
 
   useEffect(() => {
     if (!entry?.id) {
@@ -489,6 +503,16 @@ function DetailedPageView() {
                   Clear
                 </button>
               )}
+              {activeChartConfig && (
+                <button
+                  type="button"
+                  onClick={handleSaveChartFilters}
+                  disabled={isFilterSaving || isChartSaving || isChartDeleting}
+                  style={{ padding: '8px 12px', backgroundColor: '#2563eb', color: '#ffffff', border: 'none', borderRadius: '6px', cursor: 'pointer', fontSize: '14px' }}
+                >
+                  {isFilterSaving ? 'Saving...' : 'Save filtered chart'}
+                </button>
+              )}
             </div>
           )}
           
@@ -526,7 +550,7 @@ function DetailedPageView() {
           {chartError && !isChartEditorOpen && <p role="alert" style={{ color: '#b91c1c' }}>{chartError}</p>}
           {activeChartConfig && (
             <div style={{ marginBottom: '24px', padding: '20px', backgroundColor: '#ffffff', border: '1px solid #e2e8f0', borderRadius: '8px' }}>
-              <DatasetLineChart rows={rows} config={activeChartConfig} />
+              <DatasetLineChart rows={filteredRows} config={activeChartConfig} />
             </div>
           )}
           {chartSuccess && <p role="status" style={{ color: '#15803d' }}>{chartSuccess}</p>}

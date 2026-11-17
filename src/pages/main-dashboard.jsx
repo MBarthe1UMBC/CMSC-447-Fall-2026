@@ -4,6 +4,7 @@ import UserProfileCard from '../utilities/UserProfileCard';
 import { getDepartmentOfficeDatasets } from '../../supabase-functions.js/office-database-calls/officeDatabaseRead';
 import { getDepartmentDatasetChartConfigs } from '../../supabase-functions.js/office-database-calls/officeDatabaseCharts';
 import DatasetLineChart from '../utilities/DatasetLineChart';
+import { filterDatasetRows } from '../utilities/filterDatasetRows';
 import { parseCsv } from '../utilities/parseCsv';
 import { createDepartmentDataset } from '../../supabase-functions.js/office-database-calls/createDepartmentDataset';
 
@@ -207,7 +208,7 @@ function MainDashboard() {
             {chartConfigs[activeEntry.id] && (
               <div style={{ maxWidth: '900px', marginTop: '24px', padding: '20px', backgroundColor: '#ffffff', border: '1px solid #e2e8f0', borderRadius: '8px' }}>
                 <DatasetLineChart
-                  rows={activeEntry.data}
+                  rows={filterDatasetRows(activeEntry.data, chartConfigs[activeEntry.id].filters)}
                   config={chartConfigs[activeEntry.id]}
                 />
               </div>
