@@ -55,5 +55,26 @@ with check (
 );
 ```
 
+To allow a table row to be deleted by a user:
+
+```sql
+
+create policy "test_dept1 users can delete office database"
+on "public"."[test_dept1] Office Database"
+for delete
+to authenticated
+using (
+  exists (
+    select 1
+    from "User Database" as user_profile
+    where lower(user_profile.email) = lower(auth.jwt() ->> 'email')
+      and user_profile.department = 'test_dept1'
+  )
+);
+```
+
+
+
+
 
 

@@ -14,6 +14,7 @@ import {
 import DatasetLineChart from '../utilities/DatasetLineChart';
 
 import {parseCsv} from '../utilities/parseCsv';
+import { deleteOfficeDatasetRow } from '../../supabase-functions.js/office-database-calls/officeDatabaseDelete';
 function DetailedPageView() {
   const navigate = useNavigate();
   const location = useLocation();
@@ -261,6 +262,41 @@ function DetailedPageView() {
     setIsEditorOpen(false);
     setDraftRow(null);
     setSaveError('');
+  };
+    const handleDelete = async () => {
+    if (!currentRow || !idColumn) {
+      return;
+    }
+
+    const idValue = currentRow[idColumn];
+    if (!window.confirm(`Delete ${idColumn} ${idValue}? This cannot be undone.`)) {
+      return;
+    }
+
+    setIsSaving(true);
+    setSaveError('');
+    setSaveSuccess('');
+
+    try {
+      await deleteOfficeDatasetRow(entry.id, idColumn, idValue);
+      const remainingRows = rows.filter((_, index) => index !== editingRowIndex);
+      setEntry((currentEntry) => ({ ...currentEntry, data: remainingRows }));
+
+      if (remainingRows.length === 0) {
+        setIsEditorOpen(false);
+        setDraftRow(null);
+      } else {
+        const nextIndex = Math.min(editingRowIndex, remainingRows.length - 1);
+        setEditingRowIndex(nextIndex);
+        setDraftRow({ ...remainingRows[nextIndex] });
+      }
+      setSaveSuccess(`Deleted ${idColumn} ${idValue}.`);
+    } catch (error) {
+      console.error('Unable to delete dataset row:', error);
+      setSaveError(error instanceof Error ? error.message : 'Unable to delete row.');
+    } finally {
+      setIsSaving(false);
+    }
   };
 
     const handleCsvUpload = async (event) => {
@@ -696,6 +732,16 @@ function DetailedPageView() {
               {saveError && <p role="alert" style={{ margin: '0 0 10px', color: '#b91c1c', fontSize: '13px' }}>{saveError}</p>}
               {saveSuccess && <p role="status" style={{ margin: '0 0 10px', color: '#15803d', fontSize: '13px' }}>{saveSuccess}</p>}
               <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '8px' }}>
+                {editorMode === 'edit' && (
+                  <button
+                    type="button"
+                    onClick={handleDelete}
+                    disabled={isSaving}
+                    style={{ marginRight: 'auto', padding: '8px 12px', backgroundColor: '#b91c1c', color: '#ffffff', border: 'none', borderRadius: '4px', cursor: 'pointer' }}
+                  >
+                    Delete row
+                  </button>
+                )}
                 <button type="button" onClick={cancelEditing} disabled={isSaving} style={{ padding: '8px 12px' }}>
                   Cancel
                 </button>
@@ -726,7 +772,7 @@ function DetailedPageView() {
               fontWeight: '600',
             }}
           >
-            {isEditorOpen ? 'Close editor' : 'Edit dataset'}
+            {isEditorOpen ? 'Close editor' : 'Edit dataset row'}
           </button>
           {!isEditorOpen && (
             <button
