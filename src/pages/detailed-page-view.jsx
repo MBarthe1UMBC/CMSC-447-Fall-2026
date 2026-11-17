@@ -772,7 +772,7 @@ function DetailedPageView() {
               fontWeight: '600',
             }}
           >
-            {isEditorOpen ? 'Close editor' : 'Edit dataset'}
+            {isEditorOpen ? 'Close editor' : 'Edit dataset row'}
           </button>
           {!isEditorOpen && (
             <button
