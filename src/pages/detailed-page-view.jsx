@@ -13,7 +13,6 @@ import {
 } from '../../supabase-functions.js/office-database-calls/officeDatabaseCharts';
 import DatasetLineChart from '../utilities/DatasetLineChart';
 import { filterDatasetRows } from '../utilities/filterDatasetRows';
-import DatasetReportOptions from '../utilities/DatasetReportOptions';
 import { useReport } from '../utilities/ReportContext';
 
 import {parseCsv} from '../utilities/parseCsv';
@@ -533,8 +532,6 @@ function DetailedPageView() {
               ? `${rows.length} ${rows.length === 1 ? 'record' : 'records'}`
               : `Showing ${filteredRows.length} of ${rows.length} records`}
           </p>
-          <DatasetReportOptions entry={entry} chartConfig={activeChartConfig} />
-
           {rows.length > 0 && (
             <div style={{ display: 'flex', gap: '8px', marginBottom: '16px', flexWrap: 'wrap' }}>
               <select
