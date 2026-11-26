@@ -13,6 +13,7 @@ import {
 } from '../../supabase-functions.js/office-database-calls/officeDatabaseCharts';
 import DatasetLineChart from '../utilities/DatasetLineChart';
 import { filterDatasetRows } from '../utilities/filterDatasetRows';
+import { useReport } from '../utilities/ReportContext';
 
 import {parseCsv} from '../utilities/parseCsv';
 import { deleteOfficeDatasetRow } from '../../supabase-functions.js/office-database-calls/officeDatabaseDelete';
@@ -20,6 +21,7 @@ function DetailedPageView() {
   const navigate = useNavigate();
   const location = useLocation();
   const { entryId } = useParams();
+  const { registerDataset } = useReport();
   const [entry, setEntry] = useState(() =>
     location.state?.entry?.id === entryId ? location.state.entry : null,
   );
@@ -144,6 +146,12 @@ function DetailedPageView() {
   };
   const isChartLoading = Boolean(entry?.id && chartLoadedForDatasetId !== entry.id);
   const activeChartConfig = chartConfigDatasetId === entry?.id ? chartConfig : null;
+
+  useEffect(() => {
+    if (entry && chartLoadedForDatasetId === entry.id) {
+      registerDataset(entry, activeChartConfig);
+    }
+  }, [entry, chartLoadedForDatasetId, activeChartConfig, registerDataset]);
 
   const handleSaveChartFilters = async () => {
     if (!activeChartConfig) {
@@ -524,7 +532,6 @@ function DetailedPageView() {
               ? `${rows.length} ${rows.length === 1 ? 'record' : 'records'}`
               : `Showing ${filteredRows.length} of ${rows.length} records`}
           </p>
-
           {rows.length > 0 && (
             <div style={{ display: 'flex', gap: '8px', marginBottom: '16px', flexWrap: 'wrap' }}>
               <select

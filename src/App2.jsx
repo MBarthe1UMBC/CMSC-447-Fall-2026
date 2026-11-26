@@ -5,16 +5,21 @@ import { BrowserRouter, Routes, Route } from 'react-router-dom';
 import Login from './pages/login-page';
 import Dashboard from './pages/main-dashboard';
 import DetailedPageView from './pages/detailed-page-view';
+import ReportPreview from './pages/report-preview';
+import { ReportProvider } from './utilities/ReportProvider';
 
 export default function App() {
 
   return (
     <BrowserRouter>
-      <Routes>
-        <Route path="/" element={<Login />} />
-        <Route path="/dashboard" element={<Dashboard />} />
-        <Route path="/dashboard/:entryId/data" element={<DetailedPageView />} />
-      </Routes>
+      <ReportProvider>
+        <Routes>
+          <Route path="/" element={<Login />} />
+          <Route path="/dashboard" element={<Dashboard />} />
+          <Route path="/dashboard/:entryId/data" element={<DetailedPageView />} />
+          <Route path="/dashboard/report" element={<ReportPreview />} />
+        </Routes>
+      </ReportProvider>
     </BrowserRouter>
   );
 }

@@ -8,10 +8,13 @@ import { filterDatasetRows } from '../utilities/filterDatasetRows';
 import { parseCsv } from '../utilities/parseCsv';
 import { createDepartmentDataset } from '../../supabase-functions.js/office-database-calls/createDepartmentDataset';
 import { deleteDepartmentDataset } from '../../supabase-functions.js/office-database-calls/deleteDepartmentDataset';
+import DatasetReportOptions from '../utilities/DatasetReportOptions';
+import { useReport } from '../utilities/ReportContext';
 
 function MainDashboard() {
   const location = useLocation();
   const navigate = useNavigate();
+  const { reportItems, registerDatasets, setAllIncluded } = useReport();
 
   const [entries, setEntries] = useState([]);
   const [selectedId, setSelectedId] = useState(() => location.state?.selectedId ?? null);
@@ -23,6 +26,7 @@ function MainDashboard() {
   const [isCreating, setIsCreating] = useState(false);
   const [createMessage, setCreateMessage] = useState('');
   const [createError, setCreateError] = useState('');
+  const [showDatasetReportOptions, setShowDatasetReportOptions] = useState(false);
   const newDatasetInputRef = useRef(null);
   const [isDeleting, setIsDeleting] = useState(false);
   const [deleteError, setDeleteError] = useState('');
@@ -45,15 +49,18 @@ function MainDashboard() {
         try {
           const configs = await getDepartmentDatasetChartConfigs();
           if (isMounted) {
-            setChartConfigs(Object.fromEntries(configs.map(({ dataset_name: datasetName, config }) => [
+            const configMap = Object.fromEntries(configs.map(({ dataset_name: datasetName, config }) => [
               datasetName,
               config,
-            ])));
+            ]));
+            setChartConfigs(configMap);
+            registerDatasets(departmentDatasets, configMap);
           }
         } catch (error) {
           console.error('Unable to load dataset chart configurations:', error);
           if (isMounted) {
             setChartLoadError(error instanceof Error ? error.message : 'Unable to load chart configurations.');
+            registerDatasets(departmentDatasets);
           }
         }
       } catch (error) {
@@ -73,12 +80,19 @@ function MainDashboard() {
     return () => {
       isMounted = false;
     };
-  }, []);
+  }, [registerDatasets]);
 
   const activeEntry = entries.find((entry) => entry.id === selectedId);
+  const reportItemList = Object.values(reportItems);
+  const includedReportCount = reportItemList.filter((item) => item.included).length;
+  const allDatasetsIncluded = reportItemList.length > 0 && includedReportCount === reportItemList.length;
+  const someDatasetsIncluded = includedReportCount > 0 && !allDatasetsIncluded;
 
   const handleLogout = () => {
     navigate('/');
+  };
+  const handleSelectAllReports = (event) => {
+    setAllIncluded(event.target.checked);
   };
   const handleNewDataset = async (event) => {
     const file = event.target.files?.[0];
@@ -150,6 +164,20 @@ function MainDashboard() {
             Logout
           </button>
         </div>
+        <label style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '10px', fontSize: '13px', fontWeight: 600 }}>
+          <input
+            type="checkbox"
+            checked={allDatasetsIncluded}
+            ref={(checkbox) => {
+              if (checkbox) {
+                checkbox.indeterminate = someDatasetsIncluded;
+              }
+            }}
+            disabled={reportItemList.length === 0}
+            onChange={handleSelectAllReports}
+          />
+          Select all datasets for report
+        </label>
 
         {/* Scrollable list container */}
         <div style={{ 
@@ -166,22 +194,38 @@ function MainDashboard() {
           {entries.map((entry) => (
             <div
               key={entry.id}
-              onClick={() => setSelectedId(entry.id)}
               style={{
                 padding: '10px 12px',
                 backgroundColor: selectedId === entry.id ? '#3b82f6' : '#ffffff',
                 color: selectedId === entry.id ? '#ffffff' : '#0f172a',
                 border: '1px solid #cbd5e1',
                 borderRadius: '6px',
-                cursor: 'pointer',
                 fontSize: '14px',
                 flexShrink: 0,
-                whiteSpace: 'nowrap',
-                overflow: 'hidden',
-                textOverflow: 'ellipsis',
               }}
             >
-              {entry.title}
+              <button
+                type="button"
+                onClick={() => setSelectedId(entry.id)}
+                style={{
+                  width: '100%',
+                  padding: 0,
+                  background: 'none',
+                  color: 'inherit',
+                  border: 0,
+                  cursor: 'pointer',
+                  fontSize: '14px',
+                  textAlign: 'center',
+                  whiteSpace: 'nowrap',
+                  overflow: 'hidden',
+                  textOverflow: 'ellipsis',
+                }}
+              >
+                {entry.title}
+              </button>
+              {showDatasetReportOptions && (
+                <DatasetReportOptions entry={entry} chartConfig={chartConfigs[entry.id]} />
+              )}
             </div>
           ))}
         </div>
@@ -224,7 +268,56 @@ function MainDashboard() {
 
       {/* ================= RIGHT MAIN CONTENT AREA ================= */}
       <div style={{ flexGrow: 1, padding: '40px', backgroundColor: '#ffffff', overflowY: 'auto' }}>
-        <div style={{ display: 'flex', justifyContent: 'flex-end', marginBottom: '24px' }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '16px', marginBottom: '24px' }}>
+          <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: '8px' }}>
+            <button
+              type="button"
+              onClick={() => navigate('/dashboard/report')}
+              disabled={includedReportCount === 0}
+              style={{
+                padding: '10px 16px',
+                backgroundColor: includedReportCount === 0 ? '#94a3b8' : '#2563eb',
+                color: '#ffffff',
+                border: 'none',
+                borderRadius: '6px',
+                cursor: includedReportCount === 0 ? 'not-allowed' : 'pointer',
+                fontSize: '14px',
+                fontWeight: '600',
+              }}
+            >
+              Create report ({includedReportCount})
+            </button>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+              <button
+                type="button"
+                aria-expanded={showDatasetReportOptions}
+                onClick={() => setShowDatasetReportOptions((visible) => !visible)}
+                style={{
+                  padding: '7px 10px',
+                  backgroundColor: '#ffffff',
+                  color: '#334155',
+                  border: '1px solid #cbd5e1',
+                  borderRadius: '6px',
+                  cursor: 'pointer',
+                  fontSize: '13px',
+                }}
+              >
+                {showDatasetReportOptions ? 'Hide' : 'Show'} dataset report options
+              </button>
+              <span
+                role="status"
+                style={{
+                  padding: '4px 8px',
+                  color: '#475569',
+                  backgroundColor: '#f1f5f9',
+                  borderRadius: '999px',
+                  fontSize: '12px',
+                }}
+              >
+                Options {showDatasetReportOptions ? 'visible' : 'hidden'}
+              </span>
+            </div>
+          </div>
           <UserProfileCard />
         </div>
         {activeEntry ? (
@@ -233,6 +326,7 @@ function MainDashboard() {
             <p style={{ color: '#475569', fontSize: '16px', lineHeight: '1.5' }}>
               {activeEntry.content}
             </p>
+            <DatasetReportOptions entry={activeEntry} chartConfig={chartConfigs[activeEntry.id]} />
             {chartConfigs[activeEntry.id] && (
               <div style={{ maxWidth: '900px', marginTop: '24px', padding: '20px', backgroundColor: '#ffffff', border: '1px solid #e2e8f0', borderRadius: '8px' }}>
                 <DatasetLineChart
