@@ -46,10 +46,11 @@ function MainDashboard() {
         try {
           const configs = await getDepartmentDatasetChartConfigs();
           if (isMounted) {
-            const configMap = Object.fromEntries(configs.map(({ dataset_name: datasetName, config }) => [
-              datasetName,
-              config,
-            ]));
+            const configMap = configs.reduce((groupedConfigs, chart) => {
+              groupedConfigs[chart.dataset_name] ??= [];
+              groupedConfigs[chart.dataset_name].push(chart);
+              return groupedConfigs;
+            }, {});
             setChartConfigs(configMap);
             registerDatasets(departmentDatasets, configMap);
           }
@@ -196,7 +197,7 @@ function MainDashboard() {
                 {entry.title}
               </button>
               {showDatasetReportOptions && (
-                <DatasetReportOptions entry={entry} chartConfig={chartConfigs[entry.id]} />
+                <DatasetReportOptions entry={entry} chartConfigs={chartConfigs[entry.id] ?? []} />
               )}
             </div>
           ))}
@@ -298,15 +299,18 @@ function MainDashboard() {
             <p style={{ color: '#475569', fontSize: '16px', lineHeight: '1.5' }}>
               {activeEntry.content}
             </p>
-            <DatasetReportOptions entry={activeEntry} chartConfig={chartConfigs[activeEntry.id]} />
-            {chartConfigs[activeEntry.id] && (
-              <div style={{ maxWidth: '900px', marginTop: '24px', padding: '20px', backgroundColor: '#ffffff', border: '1px solid #e2e8f0', borderRadius: '8px' }}>
+            <DatasetReportOptions entry={activeEntry} chartConfigs={chartConfigs[activeEntry.id] ?? []} />
+            {(chartConfigs[activeEntry.id] ?? []).map((chart) => (
+              <div
+                key={chart.id}
+                style={{ maxWidth: '900px', marginTop: '24px', padding: '20px', backgroundColor: '#ffffff', border: '1px solid #e2e8f0', borderRadius: '8px' }}
+              >
                 <DatasetLineChart
-                  rows={filterDatasetRows(activeEntry.data, chartConfigs[activeEntry.id].filters)}
-                  config={chartConfigs[activeEntry.id]}
+                  rows={filterDatasetRows(activeEntry.data, chart.config.filters)}
+                  config={chart.config}
                 />
               </div>
-            )}
+            ))}
             {chartLoadError && (
               <p role="alert" style={{ color: '#b91c1c' }}>
                 Chart configuration unavailable: {chartLoadError}

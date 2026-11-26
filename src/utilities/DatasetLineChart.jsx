@@ -1,6 +1,7 @@
 import React from 'react';
 import { Chart as ChartJS, registerables } from 'chart.js';
 import { Bar, Line, Pie } from 'react-chartjs-2';
+import { getDatasetChartTitle } from './chartUtilities';
 
 ChartJS.register(...registerables);
 
@@ -56,7 +57,7 @@ function DatasetLineChart({ rows, config }) {
               maintainAspectRatio: false,
               plugins: {
                 legend: { display: false },
-                title: { display: true, text: `Count by ${config.labelColumn}` },
+                title: { display: true, text: getDatasetChartTitle(config) },
               },
               scales: {
                 x: {
@@ -89,7 +90,7 @@ function DatasetLineChart({ rows, config }) {
             maintainAspectRatio: false,
             plugins: {
               legend: { display: true },
-              title: { display: true, text: `${config.labelColumn} distribution` },
+              title: { display: true, text: getDatasetChartTitle(config) },
             },
           }}
         />
@@ -153,7 +154,7 @@ function DatasetLineChart({ rows, config }) {
           maintainAspectRatio: false,
           plugins: {
             legend: { display: true },
-            title: { display: true, text: `${config.yColumn} by ${config.xColumn}` },
+            title: { display: true, text: getDatasetChartTitle(config) },
           },
           scales: {
             x: {
