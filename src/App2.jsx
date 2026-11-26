@@ -7,6 +7,7 @@ import Dashboard from './pages/main-dashboard';
 import DetailedPageView from './pages/detailed-page-view';
 import ReportPreview from './pages/report-preview';
 import { ReportProvider } from './utilities/ReportProvider';
+import './styles/DatasetCharts.css';
 
 export default function App() {
 

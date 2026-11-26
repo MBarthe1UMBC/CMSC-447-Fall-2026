@@ -51,14 +51,19 @@ function ReportPreview() {
               <h2 style={{ margin: '0 0 12px', fontSize: '24px', color: '#0f172a' }}>{entry.title}</h2>
               {includeDescription && <p style={{ marginBottom: '16px', color: '#475569' }}>{entry.content}</p>}
 
-              {includeChart && chartConfigs.map((chart) => (
-                <div key={chart.id} className="report-chart" style={{ margin: '16px 0', padding: '16px', border: '1px solid #e2e8f0', borderRadius: '8px' }}>
-                  <DatasetLineChart
-                    rows={filterDatasetRows(entry.data, chart.config.filters)}
-                    config={chart.config}
-                  />
+              {includeChart && chartConfigs.length > 0 && (
+                <div className={`dataset-chart-grid${chartConfigs.length === 1 ? ' dataset-chart-grid--single' : ''}`}>
+                  {chartConfigs.map((chart) => (
+                    <div key={chart.id} className="dataset-chart-card report-chart">
+                      <DatasetLineChart
+                        rows={filterDatasetRows(entry.data, chart.config.filters)}
+                        config={chart.config}
+                        compact={chartConfigs.length > 1}
+                      />
+                    </div>
+                  ))}
                 </div>
-              ))}
+              )}
 
               {includeTable && (
                 entry.data.length > 0 ? (

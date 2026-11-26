@@ -10,7 +10,6 @@ import { createDepartmentDataset } from '../../supabase-functions.js/office-data
 import { deleteDepartmentDataset } from '../../supabase-functions.js/office-database-calls/deleteDepartmentDataset';
 import DatasetReportOptions from '../utilities/DatasetReportOptions';
 import { useReport } from '../utilities/ReportContext';
-import '../styles/DatasetCharts.css';
 
 function MainDashboard() {
   const location = useLocation();
