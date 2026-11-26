@@ -54,6 +54,52 @@ body {
   margin: 0;
 }
 
+@media print {
+  body,
+  #root {
+    width: auto;
+    max-width: none;
+    min-height: 0;
+    margin: 0;
+    border: 0;
+    display: block;
+    text-align: left;
+  }
+
+  .report-preview {
+    min-height: 0 !important;
+    padding: 0 !important;
+    background: #ffffff !important;
+  }
+
+  .report-actions {
+    display: none !important;
+  }
+
+  .report-preview article {
+    max-width: none !important;
+    padding: 0 !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+  }
+
+  .report-dataset {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+
+  .report-table-container {
+    overflow: visible !important;
+  }
+
+  .report-preview th,
+  .report-preview td {
+    overflow-wrap: anywhere;
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+}
+
 #root {
   width: 1126px;
   max-width: 100%;
