@@ -7,6 +7,7 @@ import DatasetLineChart from '../utilities/DatasetLineChart';
 import { filterDatasetRows } from '../utilities/filterDatasetRows';
 import { parseCsv } from '../utilities/parseCsv';
 import { createDepartmentDataset } from '../../supabase-functions.js/office-database-calls/createDepartmentDataset';
+import { deleteDepartmentDataset } from '../../supabase-functions.js/office-database-calls/deleteDepartmentDataset';
 import DatasetReportOptions from '../utilities/DatasetReportOptions';
 import { useReport } from '../utilities/ReportContext';
 import '../styles/DatasetCharts.css';
@@ -28,6 +29,8 @@ function MainDashboard() {
   const [createError, setCreateError] = useState('');
   const [showDatasetReportOptions, setShowDatasetReportOptions] = useState(false);
   const newDatasetInputRef = useRef(null);
+  const [isDeleting, setIsDeleting] = useState(false);
+  const [deleteError, setDeleteError] = useState('');
 
   useEffect(() => {
     let isMounted = true;
@@ -117,6 +120,31 @@ function MainDashboard() {
       event.target.value = '';
     }
   }; 
+  
+    const handleDeleteDataset = async () => {
+    if (!activeEntry) {
+      return;
+    }
+
+    if (!window.confirm(`Delete the dataset "${activeEntry.title}"? This cannot be undone.`)) {
+      return;
+    }
+
+    setIsDeleting(true);
+    setDeleteError('');
+
+    try {
+      await deleteDepartmentDataset(activeEntry.id);
+      const remainingEntries = entries.filter((entry) => entry.id !== activeEntry.id);
+      setEntries(remainingEntries);
+      setSelectedId(remainingEntries[0]?.id ?? null);
+    } catch (error) {
+      console.error('Unable to delete dataset:', error);
+      setDeleteError(error instanceof Error ? error.message : 'Unable to delete dataset.');
+    } finally {
+      setIsDeleting(false);
+    }
+  };
 
   return (
     <div style={{ display: 'flex', height: '100vh', fontFamily: 'sans-serif' }}>
@@ -337,6 +365,26 @@ function MainDashboard() {
             >
               View dataset
             </button>
+                        <button
+              type="button"
+              onClick={handleDeleteDataset}
+              disabled={isDeleting}
+              style={{
+                marginTop: '24px',
+                marginLeft: '12px',
+                padding: '10px 16px',
+                backgroundColor: '#b91c1c',
+                color: '#ffffff',
+                border: 'none',
+                borderRadius: '6px',
+                cursor: isDeleting ? 'wait' : 'pointer',
+                fontSize: '14px',
+                fontWeight: '500',
+              }}
+            >
+              {isDeleting ? 'Deleting...' : 'Delete dataset'}
+            </button>
+            {deleteError && <p role="alert" style={{ color: '#b91c1c' }}>{deleteError}</p>}
           </div>
         ) : loadError ? (
           <div role="alert" style={{ color: '#b91c1c' }}>{loadError}</div>
