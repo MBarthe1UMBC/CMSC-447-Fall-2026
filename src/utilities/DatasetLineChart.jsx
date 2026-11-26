@@ -5,7 +5,7 @@ import { getDatasetChartTitle } from './chartUtilities';
 
 ChartJS.register(...registerables);
 
-function DatasetLineChart({ rows, config }) {
+function DatasetLineChart({ rows, config, compact = false }) {
   if (!config) {
     return null;
   }
@@ -42,7 +42,7 @@ function DatasetLineChart({ rows, config }) {
 
     if (config.type === 'bar') {
       return (
-        <div style={{ position: 'relative', width: '100%', height: '360px' }}>
+        <div style={{ position: 'relative', width: '100%', height: compact ? '280px' : '360px' }}>
           <Bar
             data={{
               labels,
@@ -76,7 +76,7 @@ function DatasetLineChart({ rows, config }) {
     }
 
     return (
-      <div style={{ position: 'relative', width: '100%', height: '360px' }}>
+      <div style={{ position: 'relative', width: '100%', height: compact ? '280px' : '360px' }}>
         <Pie
           data={{
             labels,
@@ -136,7 +136,7 @@ function DatasetLineChart({ rows, config }) {
   }
 
   return (
-    <div style={{ position: 'relative', width: '100%', height: '360px' }}>
+    <div style={{ position: 'relative', width: '100%', height: compact ? '280px' : '360px' }}>
       <Line
         data={{
           labels: sortedPoints.map(({ x }) => String(x)),

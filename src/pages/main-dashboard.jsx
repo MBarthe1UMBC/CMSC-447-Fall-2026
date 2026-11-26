@@ -9,6 +9,7 @@ import { parseCsv } from '../utilities/parseCsv';
 import { createDepartmentDataset } from '../../supabase-functions.js/office-database-calls/createDepartmentDataset';
 import DatasetReportOptions from '../utilities/DatasetReportOptions';
 import { useReport } from '../utilities/ReportContext';
+import '../styles/DatasetCharts.css';
 
 function MainDashboard() {
   const location = useLocation();
@@ -81,6 +82,7 @@ function MainDashboard() {
   }, [registerDatasets]);
 
   const activeEntry = entries.find((entry) => entry.id === selectedId);
+  const activeChartConfigs = activeEntry ? chartConfigs[activeEntry.id] ?? [] : [];
   const reportItemList = Object.values(reportItems);
   const includedReportCount = reportItemList.filter((item) => item.included).length;
   const allDatasetsIncluded = reportItemList.length > 0 && includedReportCount === reportItemList.length;
@@ -299,18 +301,20 @@ function MainDashboard() {
             <p style={{ color: '#475569', fontSize: '16px', lineHeight: '1.5' }}>
               {activeEntry.content}
             </p>
-            <DatasetReportOptions entry={activeEntry} chartConfigs={chartConfigs[activeEntry.id] ?? []} />
-            {(chartConfigs[activeEntry.id] ?? []).map((chart) => (
-              <div
-                key={chart.id}
-                style={{ maxWidth: '900px', marginTop: '24px', padding: '20px', backgroundColor: '#ffffff', border: '1px solid #e2e8f0', borderRadius: '8px' }}
-              >
-                <DatasetLineChart
-                  rows={filterDatasetRows(activeEntry.data, chart.config.filters)}
-                  config={chart.config}
-                />
+            <DatasetReportOptions entry={activeEntry} chartConfigs={activeChartConfigs} />
+            {activeChartConfigs.length > 0 && (
+              <div className={`dataset-chart-grid${activeChartConfigs.length === 1 ? ' dataset-chart-grid--single' : ''}`}>
+                {activeChartConfigs.map((chart) => (
+                  <div key={chart.id} className="dataset-chart-card">
+                    <DatasetLineChart
+                      rows={filterDatasetRows(activeEntry.data, chart.config.filters)}
+                      config={chart.config}
+                      compact={activeChartConfigs.length > 1}
+                    />
+                  </div>
+                ))}
               </div>
-            ))}
+            )}
             {chartLoadError && (
               <p role="alert" style={{ color: '#b91c1c' }}>
                 Chart configuration unavailable: {chartLoadError}
