@@ -10,6 +10,7 @@ import { createDepartmentDataset } from '../../supabase-functions.js/office-data
 import { deleteDepartmentDataset } from '../../supabase-functions.js/office-database-calls/deleteDepartmentDataset';
 import DatasetReportOptions from '../utilities/DatasetReportOptions';
 import { useReport } from '../utilities/ReportContext';
+import { getLoggedInUserInfo } from '../../supabase-functions.js/user-login/userHelper';
 
 function MainDashboard() {
   const location = useLocation();
@@ -20,6 +21,8 @@ function MainDashboard() {
   const [selectedId, setSelectedId] = useState(() => location.state?.selectedId ?? null);
   const [isLoading, setIsLoading] = useState(true);
   const [loadError, setLoadError] = useState('');
+  const [canCreateReports, setCanCreateReports] = useState(false);
+  const [roleLoadError, setRoleLoadError] = useState('');
   const [chartConfigs, setChartConfigs] = useState({});
   const [chartLoadError, setChartLoadError] = useState('');
   const [newDatasetName, setNewDatasetName] = useState('');
@@ -44,6 +47,22 @@ function MainDashboard() {
               ? currentId
               : departmentDatasets[0]?.id ?? null,
           );
+        }
+
+        try {
+          const userInfo = await getLoggedInUserInfo();
+          if (isMounted) {
+            setCanCreateReports(
+              userInfo.assigned_role?.trim().toLowerCase() === 'department representative',
+            );
+            setRoleLoadError('');
+          }
+        } catch (error) {
+          console.error('Unable to load user role for report controls:', error);
+          if (isMounted) {
+            setCanCreateReports(false);
+            setRoleLoadError(error instanceof Error ? error.message : 'Unable to verify your role.');
+          }
         }
 
         try {
@@ -166,20 +185,22 @@ function MainDashboard() {
             Logout
           </button>
         </div>
-        <label style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '10px', fontSize: '13px', fontWeight: 600 }}>
-          <input
-            type="checkbox"
-            checked={allDatasetsIncluded}
-            ref={(checkbox) => {
-              if (checkbox) {
-                checkbox.indeterminate = someDatasetsIncluded;
-              }
-            }}
-            disabled={reportItemList.length === 0}
-            onChange={handleSelectAllReports}
-          />
-          Select all datasets for report
-        </label>
+        {canCreateReports && (
+          <label style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '10px', fontSize: '13px', fontWeight: 600 }}>
+            <input
+              type="checkbox"
+              checked={allDatasetsIncluded}
+              ref={(checkbox) => {
+                if (checkbox) {
+                  checkbox.indeterminate = someDatasetsIncluded;
+                }
+              }}
+              disabled={reportItemList.length === 0}
+              onChange={handleSelectAllReports}
+            />
+            Select all datasets for report
+          </label>
+        )}
 
         {/* Scrollable list container */}
         <div style={{ 
@@ -225,7 +246,7 @@ function MainDashboard() {
               >
                 {entry.title}
               </button>
-              {showDatasetReportOptions && (
+              {canCreateReports && showDatasetReportOptions && (
                 <DatasetReportOptions entry={entry} chartConfigs={chartConfigs[entry.id] ?? []} />
               )}
             </div>
@@ -272,63 +293,74 @@ function MainDashboard() {
       <div style={{ flexGrow: 1, padding: '40px', backgroundColor: '#ffffff', overflowY: 'auto' }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '16px', marginBottom: '24px' }}>
           <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: '8px' }}>
-            <button
-              type="button"
-              onClick={() => navigate('/dashboard/report')}
-              disabled={includedReportCount === 0}
-              style={{
-                padding: '10px 16px',
-                backgroundColor: includedReportCount === 0 ? '#94a3b8' : '#2563eb',
-                color: '#ffffff',
-                border: 'none',
-                borderRadius: '6px',
-                cursor: includedReportCount === 0 ? 'not-allowed' : 'pointer',
-                fontSize: '14px',
-                fontWeight: '600',
-              }}
-            >
-              Create report ({includedReportCount})
-            </button>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-              <button
-                type="button"
-                aria-expanded={showDatasetReportOptions}
-                onClick={() => setShowDatasetReportOptions((visible) => !visible)}
-                style={{
-                  padding: '7px 10px',
-                  backgroundColor: '#ffffff',
-                  color: '#334155',
-                  border: '1px solid #cbd5e1',
-                  borderRadius: '6px',
-                  cursor: 'pointer',
-                  fontSize: '13px',
-                }}
-              >
-                {showDatasetReportOptions ? 'Hide' : 'Show'} dataset report options
-              </button>
-              <span
-                role="status"
-                style={{
-                  padding: '4px 8px',
-                  color: '#475569',
-                  backgroundColor: '#f1f5f9',
-                  borderRadius: '999px',
-                  fontSize: '12px',
-                }}
-              >
-                Options {showDatasetReportOptions ? 'visible' : 'hidden'}
-              </span>
-            </div>
+            {canCreateReports && (
+              <>
+                <button
+                  type="button"
+                  onClick={() => navigate('/dashboard/report')}
+                  disabled={includedReportCount === 0}
+                  style={{
+                    padding: '10px 16px',
+                    backgroundColor: includedReportCount === 0 ? '#94a3b8' : '#2563eb',
+                    color: '#ffffff',
+                    border: 'none',
+                    borderRadius: '6px',
+                    cursor: includedReportCount === 0 ? 'not-allowed' : 'pointer',
+                    fontSize: '14px',
+                    fontWeight: '600',
+                  }}
+                >
+                  Create report ({includedReportCount})
+                </button>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                  <button
+                    type="button"
+                    aria-expanded={showDatasetReportOptions}
+                    onClick={() => setShowDatasetReportOptions((visible) => !visible)}
+                    style={{
+                      padding: '7px 10px',
+                      backgroundColor: '#ffffff',
+                      color: '#334155',
+                      border: '1px solid #cbd5e1',
+                      borderRadius: '6px',
+                      cursor: 'pointer',
+                      fontSize: '13px',
+                    }}
+                  >
+                    {showDatasetReportOptions ? 'Hide' : 'Show'} dataset report options
+                  </button>
+                  <span
+                    role="status"
+                    style={{
+                      padding: '4px 8px',
+                      color: '#475569',
+                      backgroundColor: '#f1f5f9',
+                      borderRadius: '999px',
+                      fontSize: '12px',
+                    }}
+                  >
+                    Options {showDatasetReportOptions ? 'visible' : 'hidden'}
+                  </span>
+                </div>
+              </>
+            )}
           </div>
           <UserProfileCard />
         </div>
+        {roleLoadError && (
+          <p role="alert" style={{ marginBottom: '16px', color: '#b91c1c' }}>
+            Unable to verify your role; report controls are hidden. {roleLoadError}
+          </p>
+        )}
         {activeEntry ? (
           <div>
             <h1>{activeEntry.title}</h1>
             <p style={{ color: '#475569', fontSize: '16px', lineHeight: '1.5' }}>
               {activeEntry.content}
             </p>
-            <DatasetReportOptions entry={activeEntry} chartConfigs={activeChartConfigs} />
+            {canCreateReports && (
+              <DatasetReportOptions entry={activeEntry} chartConfigs={activeChartConfigs} />
+            )}
             {activeChartConfigs.length > 0 && (
               <div className={`dataset-chart-grid${activeChartConfigs.length === 1 ? ' dataset-chart-grid--single' : ''}`}>
                 {activeChartConfigs.map((chart) => (
