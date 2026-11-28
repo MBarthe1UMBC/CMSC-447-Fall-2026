@@ -15,7 +15,6 @@ import DatasetLineChart from '../utilities/DatasetLineChart';
 import { getDatasetChartTitle } from '../utilities/chartUtilities';
 import { filterDatasetRows } from '../utilities/filterDatasetRows';
 import { useReport } from '../utilities/ReportContext';
-
 import {parseCsv} from '../utilities/parseCsv';
 import { deleteOfficeDatasetRow } from '../../supabase-functions.js/office-database-calls/officeDatabaseDelete';
 function DetailedPageView() {
@@ -65,7 +64,6 @@ function DetailedPageView() {
   const [dateColumn, setDateColumn] = useState('');
   const [startDate, setStartDate] = useState('');
   const [endDate, setEndDate] = useState('');
-
   useEffect(() => {
     if (entry) {
       return undefined;
@@ -979,7 +977,7 @@ function DetailedPageView() {
       {entry && rows.length > 0 && !isChartManagerOpen
         && (canEditRows || canAddRows) && (
         <div style={{ position: 'fixed', right: '24px', bottom: '24px', zIndex: 10 }}>
-          {isEditorOpen && draftRow && (
+          {isEditorOpen && draftRow && ((editorMode === 'edit' && canEditRows) || (editorMode === 'add' && canAddRows)) && (
             <form
               onSubmit={handleSave}
               style={{
