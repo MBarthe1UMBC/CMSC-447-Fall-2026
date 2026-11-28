@@ -1,15 +1,20 @@
 import React, { useCallback, useMemo, useState } from 'react';
 import { ReportContext } from './ReportContext';
 
-function createReportItem(entry, chartConfig, previousItem) {
-  const hasChart = Boolean(chartConfig);
+function createReportItem(entry, chartConfigs, previousItem) {
+  const normalizedChartConfigs = Array.isArray(chartConfigs)
+    ? chartConfigs
+    : chartConfigs
+      ? [{ id: `${entry.id}-legacy`, config: chartConfigs }]
+      : [];
+  const hasCharts = normalizedChartConfigs.length > 0;
 
   return {
     entry,
-    chartConfig: chartConfig ?? null,
+    chartConfigs: normalizedChartConfigs,
     included: previousItem?.included ?? false,
     includeDescription: previousItem?.includeDescription ?? true,
-    includeChart: hasChart && (previousItem?.includeChart ?? true),
+    includeChart: hasCharts && (previousItem?.includeChart ?? true),
     includeTable: previousItem?.includeTable ?? true,
   };
 }
@@ -26,10 +31,10 @@ export function ReportProvider({ children }) {
     ));
   }, []);
 
-  const registerDataset = useCallback((entry, chartConfig) => {
+  const registerDataset = useCallback((entry, chartConfigs) => {
     setReportItems((currentItems) => ({
       ...currentItems,
-      [entry.id]: createReportItem(entry, chartConfig, currentItems[entry.id]),
+      [entry.id]: createReportItem(entry, chartConfigs, currentItems[entry.id]),
     }));
   }, []);
 

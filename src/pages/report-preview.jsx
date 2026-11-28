@@ -43,20 +43,25 @@ function ReportPreview() {
 
         {includedItems.length === 0 ? (
           <p role="status" style={{ color: '#475569' }}>No datasets are selected. Close this preview and add datasets from the dashboard.</p>
-        ) : includedItems.map(({ entry, chartConfig, includeDescription, includeChart, includeTable }) => {
+        ) : includedItems.map(({ entry, chartConfigs, includeDescription, includeChart, includeTable }) => {
           const columns = entry.data.length > 0 ? Object.keys(entry.data[0]) : [];
-          const chartRows = chartConfig
-            ? filterDatasetRows(entry.data, chartConfig.filters)
-            : [];
 
           return (
             <section key={entry.id} className="report-dataset" style={{ marginBottom: '36px' }}>
               <h2 style={{ margin: '0 0 12px', fontSize: '24px', color: '#0f172a' }}>{entry.title}</h2>
               {includeDescription && <p style={{ marginBottom: '16px', color: '#475569' }}>{entry.content}</p>}
 
-              {includeChart && chartConfig && (
-                <div className="report-chart" style={{ margin: '16px 0', padding: '16px', border: '1px solid #e2e8f0', borderRadius: '8px' }}>
-                  <DatasetLineChart rows={chartRows} config={chartConfig} />
+              {includeChart && chartConfigs.length > 0 && (
+                <div className={`dataset-chart-grid${chartConfigs.length === 1 ? ' dataset-chart-grid--single' : ''}`}>
+                  {chartConfigs.map((chart) => (
+                    <div key={chart.id} className="dataset-chart-card report-chart">
+                      <DatasetLineChart
+                        rows={filterDatasetRows(entry.data, chart.config.filters)}
+                        config={chart.config}
+                        compact={chartConfigs.length > 1}
+                      />
+                    </div>
+                  ))}
                 </div>
               )}
 

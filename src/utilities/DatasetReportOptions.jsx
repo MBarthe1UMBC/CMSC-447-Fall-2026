@@ -1,7 +1,7 @@
 import React from 'react';
 import { useReport } from './ReportContext';
 
-function DatasetReportOptions({ entry, chartConfig }) {
+function DatasetReportOptions({ entry, chartConfigs = [] }) {
   const { reportItems, setIncluded, setOption } = useReport();
   const item = reportItems[entry.id];
 
@@ -44,11 +44,11 @@ function DatasetReportOptions({ entry, chartConfig }) {
         <label style={optionStyle}>
           <input
             type="checkbox"
-            checked={Boolean(chartConfig) && item.includeChart}
-            disabled={!item.included || !chartConfig}
+            checked={chartConfigs.length > 0 && item.includeChart}
+            disabled={!item.included || chartConfigs.length === 0}
             onChange={(event) => setOption(entry.id, 'includeChart', event.target.checked)}
           />
-          Chart{!chartConfig ? ' (unavailable)' : ''}
+          Charts{chartConfigs.length === 0 ? ' (unavailable)' : ` (${chartConfigs.length})`}
         </label>
         <label style={optionStyle}>
           <input
