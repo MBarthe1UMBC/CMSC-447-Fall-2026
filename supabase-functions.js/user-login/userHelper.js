@@ -1,6 +1,6 @@
 import { supabase } from './supabaseClient'; 
 
-export async function getLoggedInUserInfo() {
+export async function getCurrentUserAccess() {
   const { data: { user }, error: authError } = await supabase.auth.getUser();
 
   if (authError) {
@@ -8,7 +8,7 @@ export async function getLoggedInUserInfo() {
   }
 
   if (!user?.email) {
-    throw new Error('No signed-in user email is available.');
+    return { user: null, profile: null };
   }
 
   const emailPattern = user.email.trim().replace(/[\\%_]/g, '\\$&');
@@ -22,11 +22,25 @@ export async function getLoggedInUserInfo() {
     throw new Error(`Could not query the User Database table: ${error.message}`);
   }
 
-  if (!data) {
+  return { user, profile: data };
+}
+
+export async function getLoggedInUserInfo() {
+  const { user, profile } = await getCurrentUserAccess();
+
+  if (!user) {
+    throw new Error('No signed-in user email is available.');
+  }
+
+  if (!profile) {
     throw new Error(
-      `No visible User Database row matched ${user.email}. Check the email value and ensure row-level security allows signed-in users to read their own row.`,
+      `No approved profile was found for ${user.email}. The registration may still be awaiting department approval.`,
     );
   }
 
-  return data;
+  return profile;
+}
+
+export function isDepartmentAdmin(role) {
+  return role?.trim().toLowerCase() === 'admin';
 }
