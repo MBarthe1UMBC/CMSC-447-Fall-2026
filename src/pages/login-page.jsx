@@ -1,11 +1,12 @@
 import { useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
 import umbclogoIMG from '../assets/umbc_logo_black.png'
 import medalIMG from '../assets/umbc-bw-shield.png'
 import bannerIMG from '../assets/gold-flag-header.jpg'
 import '../styles/App.css'
 import '../styles/Box.css'
 import { supabase } from '../../supabase-functions.js/user-login/supabaseClient.js'
+import { getCurrentUserAccess } from '../../supabase-functions.js/user-login/userHelper'
 
 function LoginPage() {
 
@@ -18,9 +19,7 @@ function LoginPage() {
 
   //variable for page navigation
   const navigate = useNavigate()
-
-
-
+  const location = useLocation()
 
   //sends a login query to supabase, valid login can go to the main dashboard page
   const handleSubmit = async (event) => {
@@ -37,12 +36,33 @@ function LoginPage() {
         return
       }
 
+      const { profile } = await getCurrentUserAccess()
+      if (!profile) {
+        const { error: signOutError } = await supabase.auth.signOut()
+        if (signOutError) {
+          throw new Error(`Your account is not approved yet, and sign-out failed: ${signOutError.message}`)
+        }
+        setError('Your account is awaiting department approval.')
+        return
+      }
+
       navigate('/dashboard')
 
     } catch (signInException) {
-      setError(signInException instanceof Error
+      let errorMessage = signInException instanceof Error
         ? signInException.message
-        : 'Unable to sign in. Please try again.')
+        : 'Unable to sign in. Please try again.'
+      try {
+        const { error: signOutError } = await supabase.auth.signOut()
+        if (signOutError) {
+          errorMessage = `${errorMessage} Sign-out also failed: ${signOutError.message}`
+        }
+      } catch (signOutException) {
+        errorMessage = `${errorMessage} Unable to clear the signed-in session${
+          signOutException instanceof Error ? `: ${signOutException.message}` : '.'
+        }`
+      }
+      setError(errorMessage)
     }
   }
 
@@ -68,7 +88,11 @@ function LoginPage() {
 
 
       {/*Created red error text upon, unsuccessful login*/} 
-      {error && <p role="alert" style={{ color: 'red' }}>{error}</p>}
+      {(error || location.state?.message) && (
+        <p role={error ? 'alert' : 'status'} style={{ color: error ? 'red' : '#334155' }}>
+          {error || location.state.message}
+        </p>
+      )}
 
       <form className="parent-container" onSubmit={handleSubmit}>
 
@@ -113,6 +137,7 @@ function LoginPage() {
           </button>
         </div>
       </form>
+      <p>Need an account? <Link to="/signup">Request access</Link></p>
     </main>
     </>
   )

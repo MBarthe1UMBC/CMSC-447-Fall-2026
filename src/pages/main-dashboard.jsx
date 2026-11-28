@@ -8,6 +8,7 @@ import { filterDatasetRows } from '../utilities/filterDatasetRows';
 import { parseCsv } from '../utilities/parseCsv';
 import { createDepartmentDataset } from '../../supabase-functions.js/office-database-calls/createDepartmentDataset';
 import { deleteDepartmentDataset } from '../../supabase-functions.js/office-database-calls/deleteDepartmentDataset';
+import { supabase } from '../../supabase-functions.js/user-login/supabaseClient';
 import DatasetReportOptions from '../utilities/DatasetReportOptions';
 import { useReport } from '../utilities/ReportContext';
 import { getLoggedInUserInfo } from '../../supabase-functions.js/user-login/userHelper';
@@ -32,6 +33,7 @@ function MainDashboard() {
   const [isDeleting, setIsDeleting] = useState(false);
   const [deleteError, setDeleteError] = useState('');
   const [currentUser, setCurrentUser] = useState(null);
+  const [logoutError, setLogoutError] = useState('');
 
   useEffect(() => {
     let isMounted = true;
@@ -102,7 +104,12 @@ function MainDashboard() {
   const someDatasetsIncluded = includedReportCount > 0 && !allDatasetsIncluded;
   const isDepartmentAdmin = currentUser?.assigned_role?.trim().toLowerCase() === 'admin';
 
-  const handleLogout = () => {
+  const handleLogout = async () => {
+    const { error } = await supabase.auth.signOut();
+    if (error) {
+      setLogoutError(`Unable to sign out: ${error.message}`);
+      return;
+    }
     navigate('/');
   };
   const handleSelectAllReports = (event) => {
@@ -178,6 +185,7 @@ function MainDashboard() {
             Logout
           </button>
         </div>
+        {logoutError && <p role="alert" style={{ color: '#b91c1c' }}>{logoutError}</p>}
         {reportableEntries.length > 0 && (
           <label style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '10px', fontSize: '13px', fontWeight: 600 }}>
             <input
@@ -188,6 +196,7 @@ function MainDashboard() {
                   checkbox.indeterminate = someDatasetsIncluded;
                 }
               }}
+              disabled={reportItemList.length === 0}
               onChange={handleSelectAllReports}
             />
             Select all datasets for report
