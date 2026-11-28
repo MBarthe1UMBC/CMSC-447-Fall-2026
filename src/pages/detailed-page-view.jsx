@@ -104,6 +104,11 @@ function DetailedPageView() {
   }, [entry, entryId]);
 
   const rows = entry?.data ?? [];
+  const permissions = entry?.permissions ?? {};
+  const canManageCharts = Boolean(permissions.can_manage_charts);
+  const canEditRows = Boolean(permissions.can_edit);
+  const canAddRows = Boolean(permissions.can_add);
+  const canDeleteRows = Boolean(permissions.can_delete);
   const firstRow = rows[0];
   const columns = rows.length > 0 ? Object.keys(rows[0]) : [];
   const numericColumns = columns.filter((column) =>
@@ -168,7 +173,7 @@ function DetailedPageView() {
   }, [entry, chartLoadedForDatasetId, chartRecordsDatasetId, chartRecords, registerDataset]);
 
   const handleSaveChartFilters = async () => {
-    if (!activeChartConfig || !activeChartRecord) {
+    if (!canManageCharts || !activeChartConfig || !activeChartRecord) {
       return;
     }
 
@@ -280,6 +285,10 @@ function DetailedPageView() {
 
   const handleSaveChart = async (event) => {
     event.preventDefault();
+    if (!canManageCharts) {
+      return;
+    }
+
     setIsChartSaving(true);
     setChartError('');
     setChartSuccess('');
@@ -325,7 +334,7 @@ function DetailedPageView() {
   };
 
   const handleDeleteChart = async () => {
-    if (!activeChartRecord) {
+    if (!canManageCharts || !activeChartRecord) {
       return;
     }
 
@@ -354,7 +363,7 @@ function DetailedPageView() {
   };
 
   const openEditEditor = () => {
-    if (!currentRow || !idColumn) {
+    if (!canEditRows || !currentRow || !idColumn) {
       return;
     }
 
@@ -366,7 +375,7 @@ function DetailedPageView() {
   };
 
   const openAddEditor = () => {
-    if (!firstRow || !idColumn) {
+    if (!canAddRows || !firstRow || !idColumn) {
       return;
     }
 
@@ -386,7 +395,7 @@ function DetailedPageView() {
     setSaveError('');
   };
     const handleDelete = async () => {
-    if (!currentRow || !idColumn) {
+    if (!canDeleteRows || !currentRow || !idColumn) {
       return;
     }
 
@@ -423,7 +432,7 @@ function DetailedPageView() {
 
     const handleCsvUpload = async (event) => {
     const file = event.target.files?.[0];
-    if (!file) {
+    if (!canAddRows || !file) {
       return;
     }
 
@@ -498,6 +507,10 @@ function DetailedPageView() {
 
   const handleSave = async (event) => {
     event.preventDefault();
+    if ((editorMode === 'add' && !canAddRows) || (editorMode === 'edit' && !canEditRows)) {
+      return;
+    }
+
     setIsSaving(true);
     setSaveError('');
     setSaveSuccess('');
@@ -616,7 +629,7 @@ function DetailedPageView() {
                   Clear
                 </button>
               )}
-              {activeChartConfig && (
+              {activeChartConfig && canManageCharts && (
                 <button
                   type="button"
                   onClick={handleSaveChartFilters}
@@ -732,7 +745,7 @@ function DetailedPageView() {
           {loadError && <p role="alert" style={{ color: '#b91c1c' }}>{loadError}</p>}
         </section>
       )}
-      {entry && (
+      {entry && canManageCharts && (
         <div style={{ position: 'fixed', left: '24px', bottom: '24px', zIndex: 20 }}>
           {isChartManagerOpen && (
             <section
@@ -843,7 +856,7 @@ function DetailedPageView() {
           </button>
         </div>
       )}
-      {isChartEditorOpen && entry && (
+      {isChartEditorOpen && entry && canManageCharts && (
         <form
           onSubmit={handleSaveChart}
           style={{
@@ -932,7 +945,7 @@ function DetailedPageView() {
           )}
           {chartError && <p role="alert" style={{ color: '#b91c1c', fontSize: '13px' }}>{chartError}</p>}
           <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '8px', flexWrap: 'wrap' }}>
-            {activeChartConfig && (
+            {activeChartConfig && canManageCharts && (
               <button
                 type="button"
                 onClick={handleDeleteChart}
@@ -963,7 +976,8 @@ function DetailedPageView() {
           </div>
         </form>
       )}
-      {entry && rows.length > 0 && !isChartManagerOpen && (
+      {entry && rows.length > 0 && !isChartManagerOpen
+        && (canEditRows || canAddRows) && (
         <div style={{ position: 'fixed', right: '24px', bottom: '24px', zIndex: 10 }}>
           {isEditorOpen && draftRow && (
             <form
@@ -1043,7 +1057,7 @@ function DetailedPageView() {
               {saveError && <p role="alert" style={{ margin: '0 0 10px', color: '#b91c1c', fontSize: '13px' }}>{saveError}</p>}
               {saveSuccess && <p role="status" style={{ margin: '0 0 10px', color: '#15803d', fontSize: '13px' }}>{saveSuccess}</p>}
               <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '8px' }}>
-                {editorMode === 'edit' && (
+                {editorMode === 'edit' && canDeleteRows && (
                   <button
                     type="button"
                     onClick={handleDelete}
@@ -1066,7 +1080,8 @@ function DetailedPageView() {
               </div>
             </form>
           )}
-          <button
+          {canEditRows && (
+            <button
             type="button"
             onClick={isEditorOpen ? cancelEditing : openEditEditor}
             style={{
@@ -1084,8 +1099,9 @@ function DetailedPageView() {
             }}
           >
             {isEditorOpen ? 'Close editor' : 'Edit dataset row'}
-          </button>
-          {!isEditorOpen && (
+            </button>
+          )}
+          {canAddRows && !isEditorOpen && (
             <button
               type="button"
               onClick={openAddEditor}
@@ -1107,7 +1123,7 @@ function DetailedPageView() {
               Add row
             </button>
           )}
-                    {!isEditorOpen && (
+          {canAddRows && !isEditorOpen && (
             <>
               <input
                 ref={fileInputRef}

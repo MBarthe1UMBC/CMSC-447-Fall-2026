@@ -10,6 +10,7 @@ import { createDepartmentDataset } from '../../supabase-functions.js/office-data
 import { deleteDepartmentDataset } from '../../supabase-functions.js/office-database-calls/deleteDepartmentDataset';
 import DatasetReportOptions from '../utilities/DatasetReportOptions';
 import { useReport } from '../utilities/ReportContext';
+import { getLoggedInUserInfo } from '../../supabase-functions.js/user-login/userHelper';
 
 function MainDashboard() {
   const location = useLocation();
@@ -30,15 +31,20 @@ function MainDashboard() {
   const newDatasetInputRef = useRef(null);
   const [isDeleting, setIsDeleting] = useState(false);
   const [deleteError, setDeleteError] = useState('');
+  const [currentUser, setCurrentUser] = useState(null);
 
   useEffect(() => {
     let isMounted = true;
 
     const loadEntries = async () => {
       try {
-        const departmentDatasets = await getDepartmentOfficeDatasets();
+        const [departmentDatasets, profile] = await Promise.all([
+          getDepartmentOfficeDatasets(),
+          getLoggedInUserInfo(),
+        ]);
         if (isMounted) {
           setEntries(departmentDatasets);
+          setCurrentUser(profile);
           setSelectedId((currentId) =>
             departmentDatasets.some((dataset) => dataset.id === currentId)
               ? currentId
@@ -85,16 +91,22 @@ function MainDashboard() {
 
   const activeEntry = entries.find((entry) => entry.id === selectedId);
   const activeChartConfigs = activeEntry ? chartConfigs[activeEntry.id] ?? [] : [];
-  const reportItemList = Object.values(reportItems);
+  const reportableEntries = entries.filter(
+    (entry) => entry.permissions?.can_create_reports,
+  );
+  const reportItemList = Object.values(reportItems).filter(
+    (item) => item.entry.permissions?.can_create_reports,
+  );
   const includedReportCount = reportItemList.filter((item) => item.included).length;
   const allDatasetsIncluded = reportItemList.length > 0 && includedReportCount === reportItemList.length;
   const someDatasetsIncluded = includedReportCount > 0 && !allDatasetsIncluded;
+  const isDepartmentAdmin = currentUser?.assigned_role?.trim().toLowerCase() === 'admin';
 
   const handleLogout = () => {
     navigate('/');
   };
   const handleSelectAllReports = (event) => {
-    setAllIncluded(event.target.checked);
+    setAllIncluded(event.target.checked, reportableEntries.map((entry) => entry.id));
   };
   const handleNewDataset = async (event) => {
     const file = event.target.files?.[0];
@@ -166,20 +178,21 @@ function MainDashboard() {
             Logout
           </button>
         </div>
-        <label style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '10px', fontSize: '13px', fontWeight: 600 }}>
-          <input
-            type="checkbox"
-            checked={allDatasetsIncluded}
-            ref={(checkbox) => {
-              if (checkbox) {
-                checkbox.indeterminate = someDatasetsIncluded;
-              }
-            }}
-            disabled={reportItemList.length === 0}
-            onChange={handleSelectAllReports}
-          />
-          Select all datasets for report
-        </label>
+        {reportableEntries.length > 0 && (
+          <label style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '10px', fontSize: '13px', fontWeight: 600 }}>
+            <input
+              type="checkbox"
+              checked={allDatasetsIncluded}
+              ref={(checkbox) => {
+                if (checkbox) {
+                  checkbox.indeterminate = someDatasetsIncluded;
+                }
+              }}
+              onChange={handleSelectAllReports}
+            />
+            Select all datasets for report
+          </label>
+        )}
 
         {/* Scrollable list container */}
         <div style={{ 
@@ -225,13 +238,14 @@ function MainDashboard() {
               >
                 {entry.title}
               </button>
-              {showDatasetReportOptions && (
+              {showDatasetReportOptions && entry.permissions?.can_create_reports && (
                 <DatasetReportOptions entry={entry} chartConfigs={chartConfigs[entry.id] ?? []} />
               )}
             </div>
           ))}
         </div>
-                <div style={{ borderTop: '1px solid #e2e8f0', marginTop: '12px', paddingTop: '12px', display: 'flex', flexDirection: 'column', gap: '8px' }}>
+        {isDepartmentAdmin && (
+          <div style={{ borderTop: '1px solid #e2e8f0', marginTop: '12px', paddingTop: '12px', display: 'flex', flexDirection: 'column', gap: '8px' }}>
           <input
             type="text"
             value={newDatasetName}
@@ -265,62 +279,76 @@ function MainDashboard() {
           </button>
           {createError && <p role="alert" style={{ margin: 0, color: '#b91c1c', fontSize: '13px' }}>{createError}</p>}
           {createMessage && <p role="status" style={{ margin: 0, color: '#15803d', fontSize: '13px' }}>{createMessage}</p>}
-        </div>
+          </div>
+        )}
       </div>
 
       {/* ================= RIGHT MAIN CONTENT AREA ================= */}
       <div style={{ flexGrow: 1, padding: '40px', backgroundColor: '#ffffff', overflowY: 'auto' }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '16px', marginBottom: '24px' }}>
-          <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: '8px' }}>
-            <button
-              type="button"
-              onClick={() => navigate('/dashboard/report')}
-              disabled={includedReportCount === 0}
-              style={{
-                padding: '10px 16px',
-                backgroundColor: includedReportCount === 0 ? '#94a3b8' : '#2563eb',
-                color: '#ffffff',
-                border: 'none',
-                borderRadius: '6px',
-                cursor: includedReportCount === 0 ? 'not-allowed' : 'pointer',
-                fontSize: '14px',
-                fontWeight: '600',
-              }}
-            >
-              Create report ({includedReportCount})
-            </button>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+          {reportableEntries.length > 0 && (
+            <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: '8px' }}>
               <button
                 type="button"
-                aria-expanded={showDatasetReportOptions}
-                onClick={() => setShowDatasetReportOptions((visible) => !visible)}
+                onClick={() => navigate('/dashboard/report')}
+                disabled={includedReportCount === 0}
                 style={{
-                  padding: '7px 10px',
-                  backgroundColor: '#ffffff',
-                  color: '#334155',
-                  border: '1px solid #cbd5e1',
+                  padding: '10px 16px',
+                  backgroundColor: includedReportCount === 0 ? '#94a3b8' : '#2563eb',
+                  color: '#ffffff',
+                  border: 'none',
                   borderRadius: '6px',
-                  cursor: 'pointer',
-                  fontSize: '13px',
+                  cursor: includedReportCount === 0 ? 'not-allowed' : 'pointer',
+                  fontSize: '14px',
+                  fontWeight: '600',
                 }}
               >
-                {showDatasetReportOptions ? 'Hide' : 'Show'} dataset report options
+                Create report ({includedReportCount})
               </button>
-              <span
-                role="status"
-                style={{
-                  padding: '4px 8px',
-                  color: '#475569',
-                  backgroundColor: '#f1f5f9',
-                  borderRadius: '999px',
-                  fontSize: '12px',
-                }}
-              >
-                Options {showDatasetReportOptions ? 'visible' : 'hidden'}
-              </span>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                <button
+                  type="button"
+                  aria-expanded={showDatasetReportOptions}
+                  onClick={() => setShowDatasetReportOptions((visible) => !visible)}
+                  style={{
+                    padding: '7px 10px',
+                    backgroundColor: '#ffffff',
+                    color: '#334155',
+                    border: '1px solid #cbd5e1',
+                    borderRadius: '6px',
+                    cursor: 'pointer',
+                    fontSize: '13px',
+                  }}
+                >
+                  {showDatasetReportOptions ? 'Hide' : 'Show'} dataset report options
+                </button>
+                <span
+                  role="status"
+                  style={{
+                    padding: '4px 8px',
+                    color: '#475569',
+                    backgroundColor: '#f1f5f9',
+                    borderRadius: '999px',
+                    fontSize: '12px',
+                  }}
+                >
+                  Options {showDatasetReportOptions ? 'visible' : 'hidden'}
+                </span>
+              </div>
             </div>
+          )}
+          <div style={{ display: 'flex', alignItems: 'flex-start', gap: '12px', flexWrap: 'wrap' }}>
+            {isDepartmentAdmin && (
+              <button
+                type="button"
+                onClick={() => navigate('/dashboard/users')}
+                style={{ padding: '10px 14px', backgroundColor: '#0f766e', color: '#ffffff', border: 0, borderRadius: '6px', cursor: 'pointer', fontWeight: 600 }}
+              >
+                Manage users
+              </button>
+            )}
+            <UserProfileCard />
           </div>
-          <UserProfileCard />
         </div>
         {activeEntry ? (
           <div>
@@ -328,7 +356,9 @@ function MainDashboard() {
             <p style={{ color: '#475569', fontSize: '16px', lineHeight: '1.5' }}>
               {activeEntry.content}
             </p>
-            <DatasetReportOptions entry={activeEntry} chartConfigs={activeChartConfigs} />
+            {activeEntry.permissions?.can_create_reports && (
+              <DatasetReportOptions entry={activeEntry} chartConfigs={activeChartConfigs} />
+            )}
             {activeChartConfigs.length > 0 && (
               <div className={`dataset-chart-grid${activeChartConfigs.length === 1 ? ' dataset-chart-grid--single' : ''}`}>
                 {activeChartConfigs.map((chart) => (
@@ -364,25 +394,27 @@ function MainDashboard() {
             >
               View dataset
             </button>
-                        <button
-              type="button"
-              onClick={handleDeleteDataset}
-              disabled={isDeleting}
-              style={{
-                marginTop: '24px',
-                marginLeft: '12px',
-                padding: '10px 16px',
-                backgroundColor: '#b91c1c',
-                color: '#ffffff',
-                border: 'none',
-                borderRadius: '6px',
-                cursor: isDeleting ? 'wait' : 'pointer',
-                fontSize: '14px',
-                fontWeight: '500',
-              }}
-            >
-              {isDeleting ? 'Deleting...' : 'Delete dataset'}
-            </button>
+            {isDepartmentAdmin && (
+              <button
+                type="button"
+                onClick={handleDeleteDataset}
+                disabled={isDeleting}
+                style={{
+                  marginTop: '24px',
+                  marginLeft: '12px',
+                  padding: '10px 16px',
+                  backgroundColor: '#b91c1c',
+                  color: '#ffffff',
+                  border: 'none',
+                  borderRadius: '6px',
+                  cursor: isDeleting ? 'wait' : 'pointer',
+                  fontSize: '14px',
+                  fontWeight: '500',
+                }}
+              >
+                {isDeleting ? 'Deleting...' : 'Delete dataset'}
+              </button>
+            )}
             {deleteError && <p role="alert" style={{ color: '#b91c1c' }}>{deleteError}</p>}
           </div>
         ) : loadError ? (

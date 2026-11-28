@@ -16,15 +16,7 @@ as $$
     and dataset.table_type = 'BASE TABLE'
     and relation_info.relrowsecurity
     and pg_catalog.has_table_privilege('authenticated', relation_info.oid, 'SELECT')
-    and exists (
-      select 1
-      from public."User Database" as user_profile
-      where lower(user_profile.email) = lower((select auth.jwt() ->> 'email'))
-        and left(
-          dataset.table_name,
-          char_length(user_profile.department) + 3
-        ) = '[' || user_profile.department || '] '
-    )
+    and public.has_dataset_permission(dataset.table_name, 'view')
   order by dataset.table_name;
 $$;
 
