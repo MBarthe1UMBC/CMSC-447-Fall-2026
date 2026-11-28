@@ -3,7 +3,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { approveRegistrationRequest, getPendingRegistrationRequests } from '../../supabase-functions.js/user-login/registrationRequests';
 import { supabase } from '../../supabase-functions.js/user-login/supabaseClient';
 
-function UserRequestsPage() {
+function UserRequestsPage({ embedded = false }) {
   const [requests, setRequests] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
   const [loadError, setLoadError] = useState('');
@@ -55,17 +55,23 @@ function UserRequestsPage() {
   };
 
   return (
-    <main style={{ maxWidth: '1000px', margin: '32px auto', padding: '0 20px', fontFamily: 'sans-serif' }}>
-      <header style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '16px' }}>
-        <div>
-          <h1>Department registration requests</h1>
-          <p>Review and approve account requests for your department.</p>
-        </div>
-        <div style={{ display: 'flex', gap: '12px' }}>
-          <Link to="/dashboard">Dashboard</Link>
-          <button type="button" onClick={handleLogout}>Log out</button>
-        </div>
-      </header>
+    <main
+      style={embedded
+        ? { fontFamily: 'sans-serif' }
+        : { maxWidth: '1000px', margin: '32px auto', padding: '0 20px', fontFamily: 'sans-serif' }}
+    >
+      {!embedded && (
+        <header style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '16px' }}>
+          <div>
+            <h1>Department registration requests</h1>
+            <p>Review and approve account requests for your department.</p>
+          </div>
+          <div style={{ display: 'flex', gap: '12px' }}>
+            <Link to="/dashboard">Dashboard</Link>
+            <button type="button" onClick={handleLogout}>Log out</button>
+          </div>
+        </header>
+      )}
 
       {loadError && <p role="alert" style={{ color: '#b91c1c' }}>{loadError}</p>}
       {actionError && <p role="alert" style={{ color: '#b91c1c' }}>{actionError}</p>}

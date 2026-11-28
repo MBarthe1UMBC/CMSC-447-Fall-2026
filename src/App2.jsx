@@ -1,11 +1,10 @@
 import React from 'react';
-import { BrowserRouter, Routes, Route } from 'react-router-dom';
+import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 
 //load app's pages
 import Login from './pages/login-page';
 import SignUp from './pages/sign-up-page';
 import Dashboard from './pages/main-dashboard';
-import UserRequests from './pages/user-requests-page';
 import DetailedPageView from './pages/detailed-page-view';
 import ReportPreview from './pages/report-preview';
 import AdminUsersPage from './pages/admin-users-page';
@@ -24,7 +23,7 @@ export default function App() {
           <Route path="/dashboard" element={<ProtectedRoute><Dashboard /></ProtectedRoute>} />
           <Route
             path="/dashboard/user-requests"
-            element={<ProtectedRoute adminOnly><UserRequests /></ProtectedRoute>}
+            element={<ProtectedRoute adminOnly><Navigate to="/dashboard/users?view=requests" replace /></ProtectedRoute>}
           />
           <Route
             path="/dashboard/users"

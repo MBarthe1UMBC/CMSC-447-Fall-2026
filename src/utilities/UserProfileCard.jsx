@@ -39,44 +39,56 @@ function UserProfileCard() {
   const unavailable = isLoading ? 'Loading...' : 'Unavailable';
 
   return (
-    <aside
-      aria-label="Signed-in user profile"
-      style={{
-        boxSizing: 'border-box',
-        width: 'min(100%, 280px)',
-        padding: '12px 16px',
-        backgroundColor: '#ffffff',
-        border: '1px solid #cbd5e1',
-        borderRadius: '8px',
-        boxShadow: '0 1px 3px rgba(15, 23, 42, 0.1)',
-        color: '#0f172a',
-        textAlign: 'left',
-      }}
-    >
-      <p style={{ margin: 0, fontSize: '16px', fontWeight: '600' }}>
-        {profile?.name || (isLoading ? 'Loading profile...' : 'Profile unavailable')}
-      </p>
-      <p style={{ margin: '6px 0 0', color: '#475569', fontSize: '13px' }}>
-        <span style={{ fontWeight: '600' }}>Role:</span> {profile?.assigned_role || unavailable}
-      </p>
-      <p style={{ margin: '2px 0 0', color: '#475569', fontSize: '13px' }}>
-        <span style={{ fontWeight: '600' }}>Department:</span> {profile?.department || unavailable}
-      </p>
-      {profileError && (
-        <p role="alert" style={{ margin: '8px 0 0', color: '#b91c1c', fontSize: '12px' }}>
-          {profileError}
+    <div style={{ width: 'min(100%, 280px)' }}>
+      <aside
+        aria-label="Signed-in user profile"
+        style={{
+          boxSizing: 'border-box',
+          width: '100%',
+          padding: '12px 16px',
+          backgroundColor: '#ffffff',
+          border: '1px solid #cbd5e1',
+          borderRadius: '8px',
+          boxShadow: '0 1px 3px rgba(15, 23, 42, 0.1)',
+          color: '#0f172a',
+          textAlign: 'left',
+        }}
+      >
+        <p style={{ margin: 0, fontSize: '16px', fontWeight: '600' }}>
+          {profile?.name || (isLoading ? 'Loading profile...' : 'Profile unavailable')}
         </p>
-      )}
+        <p style={{ margin: '6px 0 0', color: '#475569', fontSize: '13px' }}>
+          <span style={{ fontWeight: '600' }}>Role:</span> {profile?.assigned_role || unavailable}
+        </p>
+        <p style={{ margin: '2px 0 0', color: '#475569', fontSize: '13px' }}>
+          <span style={{ fontWeight: '600' }}>Department:</span> {profile?.department || unavailable}
+        </p>
+        {profileError && (
+          <p role="alert" style={{ margin: '8px 0 0', color: '#b91c1c', fontSize: '12px' }}>
+            {profileError}
+          </p>
+        )}
+      </aside>
       {isDepartmentAdmin(profile?.assigned_role) && (
         <button
           type="button"
-          onClick={() => navigate('/dashboard/user-requests')}
-          style={{ marginTop: '10px' }}
+          onClick={() => navigate('/dashboard/users')}
+          style={{
+            width: '100%',
+            marginTop: '8px',
+            padding: '10px 14px',
+            backgroundColor: '#0f766e',
+            color: '#ffffff',
+            border: 0,
+            borderRadius: '6px',
+            cursor: 'pointer',
+            fontWeight: 600,
+          }}
         >
-          Review user requests
+          Manage users
         </button>
       )}
-    </aside>
+    </div>
   );
 }
 

@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import UserProfileCard from '../utilities/UserProfileCard';
+import UserRequestsPage from './user-requests-page';
 import { getLoggedInUserInfo } from '../../supabase-functions.js/user-login/userHelper';
 import { getDepartmentDatasetTableNames } from '../../supabase-functions.js/office-database-calls/officeDatabaseRead';
 import {
@@ -42,6 +43,8 @@ function createPermissionMap(datasetNames, userEmail, rows) {
 
 function AdminUsersPage() {
   const navigate = useNavigate();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const activeView = searchParams.get('view') === 'requests' ? 'requests' : 'permissions';
   const [profile, setProfile] = useState(null);
   const [users, setUsers] = useState([]);
   const [datasetNames, setDatasetNames] = useState([]);
@@ -190,19 +193,62 @@ function AdminUsersPage() {
             >
               Back to dashboard
             </button>
-            <h1 style={{ margin: 0, color: '#0f172a' }}>Department user permissions</h1>
+            <h1 style={{ margin: 0, color: '#0f172a' }}>Manage department users</h1>
             <p style={{ marginTop: '12px', color: '#475569' }}>
-              Grant each user specific actions for each dataset in {profile?.department || 'your department'}.
+              Manage permissions and registration requests for {profile?.department || 'your department'}.
             </p>
           </div>
           <UserProfileCard />
         </div>
 
-        {isLoading && <p>Loading users and permissions...</p>}
-        {pageError && <p role="alert" style={{ color: '#b91c1c' }}>{pageError}</p>}
+        <div
+          role="tablist"
+          aria-label="User management sections"
+          style={{ display: 'flex', gap: '8px', marginTop: '8px', borderBottom: '1px solid #cbd5e1' }}
+        >
+          <button
+            type="button"
+            role="tab"
+            aria-selected={activeView === 'permissions'}
+            onClick={() => setSearchParams({ view: 'permissions' })}
+            style={{
+              padding: '10px 14px',
+              border: 0,
+              borderBottom: activeView === 'permissions' ? '3px solid #2563eb' : '3px solid transparent',
+              backgroundColor: 'transparent',
+              color: activeView === 'permissions' ? '#1d4ed8' : '#475569',
+              cursor: 'pointer',
+              fontWeight: 600,
+            }}
+          >
+            Dataset permissions
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={activeView === 'requests'}
+            onClick={() => setSearchParams({ view: 'requests' })}
+            style={{
+              padding: '10px 14px',
+              border: 0,
+              borderBottom: activeView === 'requests' ? '3px solid #2563eb' : '3px solid transparent',
+              backgroundColor: 'transparent',
+              color: activeView === 'requests' ? '#1d4ed8' : '#475569',
+              cursor: 'pointer',
+              fontWeight: 600,
+            }}
+          >
+            Registration requests
+          </button>
+        </div>
 
-        {!isLoading && !pageError && (
-          <>
+        {activeView === 'permissions' && (
+          <div role="tabpanel">
+            {isLoading && <p>Loading users and permissions...</p>}
+            {pageError && <p role="alert" style={{ color: '#b91c1c' }}>{pageError}</p>}
+
+            {!isLoading && !pageError && (
+              <>
             <section style={{ margin: '20px 0', padding: '16px', backgroundColor: '#ffffff', border: '1px solid #cbd5e1', borderRadius: '8px' }}>
               <label htmlFor="permission-user" style={{ display: 'block', marginBottom: '6px', fontWeight: 600 }}>
                 Select a user
@@ -284,7 +330,15 @@ function AdminUsersPage() {
               </button>
               {saveMessage && <span role="status" style={{ color: '#15803d' }}>{saveMessage}</span>}
             </div>
-          </>
+              </>
+            )}
+          </div>
+        )}
+
+        {activeView === 'requests' && (
+          <div role="tabpanel" style={{ marginTop: '20px' }}>
+            <UserRequestsPage embedded />
+          </div>
         )}
       </div>
     </main>

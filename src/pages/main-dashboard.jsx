@@ -347,15 +347,6 @@ function MainDashboard() {
             </div>
           )}
           <div style={{ display: 'flex', alignItems: 'flex-start', gap: '12px', flexWrap: 'wrap' }}>
-            {isDepartmentAdmin && (
-              <button
-                type="button"
-                onClick={() => navigate('/dashboard/users')}
-                style={{ padding: '10px 14px', backgroundColor: '#0f766e', color: '#ffffff', border: 0, borderRadius: '6px', cursor: 'pointer', fontWeight: 600 }}
-              >
-                Manage users
-              </button>
-            )}
             <UserProfileCard />
           </div>
         </div>
