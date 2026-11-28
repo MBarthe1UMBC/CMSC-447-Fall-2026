@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useId, useRef, useState } from 'react';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import UserProfileCard from '../utilities/UserProfileCard';
 import { getDepartmentOfficeDatasets } from '../../supabase-functions.js/office-database-calls/officeDatabaseRead';
@@ -17,6 +17,88 @@ import { filterDatasetRows } from '../utilities/filterDatasetRows';
 import { useReport } from '../utilities/ReportContext';
 import {parseCsv} from '../utilities/parseCsv';
 import { deleteOfficeDatasetRow } from '../../supabase-functions.js/office-database-calls/officeDatabaseDelete';
+
+const datasetPermissionLabels = [
+  ['can_view', 'View'],
+  ['can_add', 'Add rows'],
+  ['can_edit', 'Edit rows'],
+  ['can_delete', 'Delete rows'],
+  ['can_manage_charts', 'Manage charts'],
+  ['can_create_reports', 'Create reports'],
+];
+
+function DatasetPermissionsCard({ permissions, datasetTitle }) {
+  const [isExpanded, setIsExpanded] = useState(false);
+  const permissionsId = useId();
+
+  return (
+    <aside
+      aria-label={`Your permissions for ${datasetTitle}`}
+      style={{
+        boxSizing: 'border-box',
+        width: 'min(100%, 320px)',
+        padding: '12px 16px',
+        backgroundColor: '#ffffff',
+        border: '1px solid #cbd5e1',
+        borderRadius: '8px',
+        boxShadow: '0 1px 3px rgba(15, 23, 42, 0.1)',
+        color: '#0f172a',
+        textAlign: 'left',
+      }}
+    >
+      <button
+        type="button"
+        aria-expanded={isExpanded}
+        aria-controls={permissionsId}
+        onClick={() => setIsExpanded((expanded) => !expanded)}
+        style={{
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          width: '100%',
+          padding: '9px 10px',
+          border: '1px solid #bfdbfe',
+          borderRadius: '6px',
+          backgroundColor: '#eff6ff',
+          color: '#1d4ed8',
+          textAlign: 'left',
+          fontWeight: 600,
+          cursor: 'pointer',
+        }}
+      >
+        {isExpanded ? 'Hide dataset permissions' : 'Show dataset permissions'}
+        <span aria-hidden="true">{isExpanded ? '-' : '+'}</span>
+      </button>
+      <div id={permissionsId} hidden={!isExpanded}>
+        <p style={{ margin: '10px 0 8px', color: '#475569', fontSize: '12px' }}>
+          {datasetTitle}
+        </p>
+        <ul style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '6px 12px', margin: 0, padding: 0, listStyle: 'none' }}>
+          {datasetPermissionLabels.map(([field, label]) => {
+            const allowed = Boolean(permissions[field]);
+            return (
+              <li
+                key={field}
+                style={{
+                  display: 'flex',
+                  justifyContent: 'space-between',
+                  gap: '8px',
+                  fontSize: '12px',
+                }}
+              >
+                <span>{label}</span>
+                <span style={{ color: allowed ? '#15803d' : '#64748b', fontWeight: 600 }}>
+                  {allowed ? 'Allowed' : 'No access'}
+                </span>
+              </li>
+            );
+          })}
+        </ul>
+      </div>
+    </aside>
+  );
+}
+
 function DetailedPageView() {
   const navigate = useNavigate();
   const location = useLocation();
@@ -565,24 +647,40 @@ function DetailedPageView() {
 
   return (
     <main style={{ minHeight: '100vh', boxSizing: 'border-box', padding: '32px', backgroundColor: '#f8fafc' }}>
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '16px', flexWrap: 'wrap' }}>
-        <button
-          type="button"
-          onClick={() => navigate('/dashboard', { state: { selectedId: entry?.id } })}
-          style={{
-            padding: '9px 14px',
-            backgroundColor: '#ffffff',
-            color: '#1e293b',
-            border: '1px solid #cbd5e1',
-            borderRadius: '6px',
-            cursor: 'pointer',
-            fontSize: '14px',
-          }}
-        >
-          Back to dashboard
-        </button>
-        <UserProfileCard />
+      <div style={{ display: 'flex', alignItems: 'flex-start' }}>
+        <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: '12px' }}>
+          <button
+            type="button"
+            onClick={() => navigate('/dashboard', { state: { selectedId: entry?.id } })}
+            style={{
+              padding: '9px 14px',
+              backgroundColor: '#ffffff',
+              color: '#1e293b',
+              border: '1px solid #cbd5e1',
+              borderRadius: '6px',
+              cursor: 'pointer',
+              fontSize: '14px',
+            }}
+          >
+            Back to dashboard
+          </button>
+          <UserProfileCard />
+        </div>
       </div>
+      {entry && (
+        <div style={{
+          position: 'fixed',
+          top: '24px',
+          right: '24px',
+          zIndex: 30,
+          width: 'min(300px, calc(100vw - 48px))',
+        }}>
+          <DatasetPermissionsCard
+            permissions={entry.permissions ?? {}}
+            datasetTitle={entry.title}
+          />
+        </div>
+      )}
 
       {entry ? (
         <section style={{ maxWidth: '1000px', margin: '32px auto' }}>

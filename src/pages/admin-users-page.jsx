@@ -182,18 +182,42 @@ function AdminUsersPage() {
   };
 
   return (
-    <main style={{ minHeight: '100vh', boxSizing: 'border-box', padding: '28px', backgroundColor: '#f8fafc' }}>
-      <div style={{ maxWidth: '1200px', margin: '0 auto' }}>
+    <main style={{
+      width: '100vw',
+      minHeight: '100vh',
+      boxSizing: 'border-box',
+      marginLeft: 'calc(50% - 50vw)',
+      padding: '28px',
+      backgroundColor: '#f8fafc',
+      textAlign: 'left',
+    }}>
+      <div style={{ width: '100%', margin: 0 }}>
+        <button
+          type="button"
+          onClick={() => navigate('/dashboard')}
+          style={{ marginBottom: '18px', padding: '9px 14px', backgroundColor: '#ffffff', border: '1px solid #cbd5e1', borderRadius: '6px', cursor: 'pointer' }}
+        >
+          Back to dashboard
+        </button>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '16px', flexWrap: 'wrap' }}>
-          <div>
-            <button
-              type="button"
-              onClick={() => navigate('/dashboard')}
-              style={{ marginBottom: '18px', padding: '9px 14px', backgroundColor: '#ffffff', border: '1px solid #cbd5e1', borderRadius: '6px', cursor: 'pointer' }}
-            >
-              Back to dashboard
-            </button>
-            <h1 style={{ margin: 0, color: '#0f172a' }}>Manage department users</h1>
+          <div style={{ flex: '1 1 400px', minWidth: 0 }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', columnGap: '24px', rowGap: '12px', flexWrap: 'wrap' }}>
+              <h1 style={{ margin: 0, color: '#0f172a' }}>Manage department users</h1>
+              <a
+                href="mailto:?subject=Invite%20to%20join%20the%20dashboard"
+                style={{
+                  display: 'inline-block',
+                  padding: '10px 14px',
+                  backgroundColor: '#2563eb',
+                  color: '#ffffff',
+                  borderRadius: '6px',
+                  textDecoration: 'none',
+                  fontWeight: 600,
+                }}
+              >
+                Invite user
+              </a>
+            </div>
             <p style={{ marginTop: '12px', color: '#475569' }}>
               Manage permissions and registration requests for {profile?.department || 'your department'}.
             </p>

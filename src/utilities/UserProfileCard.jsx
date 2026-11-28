@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { getLoggedInUserInfo, isDepartmentAdmin } from '../../supabase-functions.js/user-login/userHelper';
 
 function UserProfileCard() {
   const navigate = useNavigate();
+  const { pathname } = useLocation();
   const [profile, setProfile] = useState(null);
   const [isLoading, setIsLoading] = useState(true);
   const [profileError, setProfileError] = useState('');
@@ -69,7 +70,7 @@ function UserProfileCard() {
           </p>
         )}
       </aside>
-      {isDepartmentAdmin(profile?.assigned_role) && (
+      {isDepartmentAdmin(profile?.assigned_role) && pathname !== '/dashboard/users' && (
         <button
           type="button"
           onClick={() => navigate('/dashboard/users')}
