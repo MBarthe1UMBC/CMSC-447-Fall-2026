@@ -15,6 +15,7 @@ import DatasetLineChart from '../utilities/DatasetLineChart';
 import { getDatasetChartTitle } from '../utilities/chartUtilities';
 import { filterDatasetRows } from '../utilities/filterDatasetRows';
 import { useReport } from '../utilities/ReportContext';
+import { getLoggedInUserInfo } from '../../supabase-functions.js/user-login/userHelper';
 
 import {parseCsv} from '../utilities/parseCsv';
 import { deleteOfficeDatasetRow } from '../../supabase-functions.js/office-database-calls/officeDatabaseDelete';
@@ -28,6 +29,8 @@ function DetailedPageView() {
   );
   const [isLoading, setIsLoading] = useState(!location.state?.entry);
   const [loadError, setLoadError] = useState('');
+  const [userRole, setUserRole] = useState(null);
+  const [roleLoadError, setRoleLoadError] = useState('');
   const [isEditorOpen, setIsEditorOpen] = useState(false);
   const [editorMode, setEditorMode] = useState('edit');
   const [editingRowIndex, setEditingRowIndex] = useState(0);
@@ -65,6 +68,10 @@ function DetailedPageView() {
   const [dateColumn, setDateColumn] = useState('');
   const [startDate, setStartDate] = useState('');
   const [endDate, setEndDate] = useState('');
+  const normalizedRole = userRole?.trim().toLowerCase();
+  const isDataAnalyst = normalizedRole === 'data analyst';
+  const isAdmin = normalizedRole === 'admin';
+  const canAddRows = isDataAnalyst || isAdmin;
 
   useEffect(() => {
     if (entry) {
@@ -102,6 +109,29 @@ function DetailedPageView() {
       isMounted = false;
     };
   }, [entry, entryId]);
+
+  useEffect(() => {
+    let isMounted = true;
+
+    getLoggedInUserInfo()
+      .then((userInfo) => {
+        if (isMounted) {
+          setUserRole(userInfo.assigned_role ?? null);
+          setRoleLoadError('');
+        }
+      })
+      .catch((error) => {
+        console.error('Unable to load user role for dataset controls:', error);
+        if (isMounted) {
+          setUserRole(null);
+          setRoleLoadError(error instanceof Error ? error.message : 'Unable to verify your role.');
+        }
+      });
+
+    return () => {
+      isMounted = false;
+    };
+  }, []);
 
   const rows = entry?.data ?? [];
   const firstRow = rows[0];
@@ -576,6 +606,11 @@ function DetailedPageView() {
       {entry ? (
         <section style={{ maxWidth: '1000px', margin: '32px auto' }}>
           <h1 style={{ margin: '0 0 8px', fontSize: '32px', letterSpacing: 'normal' }}>{entry.title} dataset</h1>
+          {roleLoadError && (
+            <p role="alert" style={{ marginBottom: '16px', color: '#b91c1c' }}>
+              Unable to verify your role; editing controls are hidden. {roleLoadError}
+            </p>
+          )}
           <p style={{ marginBottom: '16px', color: '#475569' }}>
             {filteredRows.length === rows.length
               ? `${rows.length} ${rows.length === 1 ? 'record' : 'records'}`
@@ -616,7 +651,7 @@ function DetailedPageView() {
                   Clear
                 </button>
               )}
-              {activeChartConfig && (
+              {isDataAnalyst && activeChartConfig && (
                 <button
                   type="button"
                   onClick={handleSaveChartFilters}
@@ -732,7 +767,7 @@ function DetailedPageView() {
           {loadError && <p role="alert" style={{ color: '#b91c1c' }}>{loadError}</p>}
         </section>
       )}
-      {entry && (
+      {entry && isDataAnalyst && (
         <div style={{ position: 'fixed', left: '24px', bottom: '24px', zIndex: 20 }}>
           {isChartManagerOpen && (
             <section
@@ -843,7 +878,7 @@ function DetailedPageView() {
           </button>
         </div>
       )}
-      {isChartEditorOpen && entry && (
+      {isChartEditorOpen && entry && isDataAnalyst && (
         <form
           onSubmit={handleSaveChart}
           style={{
@@ -963,9 +998,9 @@ function DetailedPageView() {
           </div>
         </form>
       )}
-      {entry && rows.length > 0 && !isChartManagerOpen && (
+      {entry && canAddRows && rows.length > 0 && !isChartManagerOpen && (
         <div style={{ position: 'fixed', right: '24px', bottom: '24px', zIndex: 10 }}>
-          {isEditorOpen && draftRow && (
+          {isEditorOpen && draftRow && (isDataAnalyst || (isAdmin && editorMode === 'add')) && (
             <form
               onSubmit={handleSave}
               style={{
@@ -1066,25 +1101,27 @@ function DetailedPageView() {
               </div>
             </form>
           )}
-          <button
-            type="button"
-            onClick={isEditorOpen ? cancelEditing : openEditEditor}
-            style={{
-              display: 'block',
-              marginLeft: 'auto',
-              padding: '11px 16px',
-              backgroundColor: '#2563eb',
-              color: '#ffffff',
-              border: 'none',
-              borderRadius: '6px',
-              boxShadow: '0 4px 12px rgba(15, 23, 42, 0.2)',
-              cursor: 'pointer',
-              fontSize: '14px',
-              fontWeight: '600',
-            }}
-          >
-            {isEditorOpen ? 'Close editor' : 'Edit dataset row'}
-          </button>
+          {isDataAnalyst && (
+            <button
+              type="button"
+              onClick={isEditorOpen ? cancelEditing : openEditEditor}
+              style={{
+                display: 'block',
+                marginLeft: 'auto',
+                padding: '11px 16px',
+                backgroundColor: '#2563eb',
+                color: '#ffffff',
+                border: 'none',
+                borderRadius: '6px',
+                boxShadow: '0 4px 12px rgba(15, 23, 42, 0.2)',
+                cursor: 'pointer',
+                fontSize: '14px',
+                fontWeight: '600',
+              }}
+            >
+              {isEditorOpen ? 'Close editor' : 'Edit dataset row'}
+            </button>
+          )}
           {!isEditorOpen && (
             <button
               type="button"
