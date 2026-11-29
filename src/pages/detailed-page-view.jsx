@@ -728,6 +728,7 @@ function DetailedPageView() {
               {activeChartConfig && canManageCharts && (
                 <button
                   type="button"
+                  title="Apply the created filter to your saved chart configuration"
                   onClick={handleSaveChartFilters}
                   disabled={isFilterSaving || isChartSaving || isChartDeleting}
                   style={{ padding: '8px 12px', backgroundColor: '#2563eb', color: '#ffffff', border: 'none', borderRadius: '6px', cursor: 'pointer', fontSize: '14px' }}
@@ -926,6 +927,7 @@ function DetailedPageView() {
           )}
           <button
             type="button"
+            title="Create a chart visualization from the data to share with your department"
             aria-expanded={isChartManagerOpen}
             aria-controls="chart-manager-panel"
             onClick={() => {
@@ -1179,6 +1181,7 @@ function DetailedPageView() {
           {canEditRows && (
             <button
             type="button"
+            title="Change the data in a row, or remove a row"
             onClick={isEditorOpen ? cancelEditing : openEditEditor}
             style={{
               display: 'block',
@@ -1200,6 +1203,7 @@ function DetailedPageView() {
           {canAddRows && !isEditorOpen && (
             <button
               type="button"
+              title="Append a row to the bottom of the dataset"
               onClick={openAddEditor}
               style={{
                 display: 'block',
@@ -1230,6 +1234,7 @@ function DetailedPageView() {
               />
               <button
                 type="button"
+                title="Upload a CSV to append to the existing dataset"
                 onClick={() => fileInputRef.current?.click()}
                 disabled={isUploading}
                 style={{

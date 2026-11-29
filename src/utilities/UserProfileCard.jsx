@@ -73,6 +73,7 @@ function UserProfileCard() {
       {isDepartmentAdmin(profile?.assigned_role) && pathname !== '/dashboard/users' && (
         <button
           type="button"
+          title="Manage access permissions for users or approve new sign ups"
           onClick={() => navigate('/dashboard/users')}
           style={{
             width: '100%',
