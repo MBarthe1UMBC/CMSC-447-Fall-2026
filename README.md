@@ -20,14 +20,28 @@ To enable public account requests and the department-admin review screen, run
 in the Supabase SQL Editor. The script expects `public."User Database"` to have
 `email`, `name`, `department`, and `assigned_role` columns. It creates a
 registration-request table, signup trigger, row-level security policies, and a
-department-scoped approval function.
+department-scoped approval and decline-claim functions.
 
 At least one administrator per department must already have a row in
 `"User Database"` with the matching department and an `assigned_role` of
 `admin`. New signups may request any role, including `admin`, but they cannot
 grant themselves that role; a current administrator must approve the request.
 
-The sign-up form accepts any syntactically valid email address; it does not
-restrict email providers or domains. Supabase Auth may still require access to
-the inbox when email confirmation is enabled. To allow addresses that cannot
-receive email, disable email confirmation in the Supabase Auth settings.
+To enable request declines, link the Supabase CLI to the project and deploy the
+server-side function:
+
+```bash
+npx supabase login
+npx supabase link --project-ref <project-ref>
+npx supabase functions deploy decline-user-registration
+```
+
+The function uses Supabase's server-side service-role environment variable to
+remove a declined pending Auth user. The related request is deleted through its
+`ON DELETE CASCADE` foreign key, freeing the email for a new request. Never put
+the service-role key in the browser or Vite `.env`.
+
+Supabase Auth may require access to the inbox when email confirmation is
+enabled. To allow addresses that cannot receive email, disable email
+confirmation in the Supabase Auth settings. Supabase may also reject example
+or test email domains independently of the confirmation setting.

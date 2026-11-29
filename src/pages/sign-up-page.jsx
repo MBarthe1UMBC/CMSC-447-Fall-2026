@@ -75,11 +75,6 @@ function SignUpPage() {
           </section>
         ) : (
           <>
-            <p>
-              Access is available after your department administrator approves your request.
-              Any correctly formatted email address is accepted; it does not need to be Gmail.
-              If you cannot access the inbox, email confirmation must be disabled in Supabase Auth settings.
-            </p>
             {error && <p role="alert" style={{ color: 'red' }}>{error}</p>}
             <form className="parent-container" onSubmit={handleSubmit}>
               <label>

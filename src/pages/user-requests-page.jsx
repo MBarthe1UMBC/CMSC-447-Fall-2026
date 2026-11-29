@@ -1,6 +1,10 @@
 import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { approveRegistrationRequest, getPendingRegistrationRequests } from '../../supabase-functions.js/user-login/registrationRequests';
+import {
+  approveRegistrationRequest,
+  declineRegistrationRequest,
+  getPendingRegistrationRequests,
+} from '../../supabase-functions.js/user-login/registrationRequests';
 import { supabase } from '../../supabase-functions.js/user-login/supabaseClient';
 
 function UserRequestsPage({ embedded = false }) {
@@ -9,6 +13,7 @@ function UserRequestsPage({ embedded = false }) {
   const [loadError, setLoadError] = useState('');
   const [actionError, setActionError] = useState('');
   const [approvingId, setApprovingId] = useState('');
+  const [decliningId, setDecliningId] = useState('');
   const navigate = useNavigate();
 
   useEffect(() => {
@@ -45,6 +50,26 @@ function UserRequestsPage({ embedded = false }) {
     }
   };
 
+  const handleDecline = async (request) => {
+    const confirmation = request.status === 'declining'
+      ? `Retry declining ${request.email}? Their pending account and request will be removed with no decline history, so they can apply again.`
+      : `Decline ${request.email}? Their pending account and request will be removed with no decline history, so they can apply again.`;
+    if (!window.confirm(confirmation)) {
+      return;
+    }
+
+    setDecliningId(request.id);
+    setActionError('');
+    try {
+      await declineRegistrationRequest(request.id);
+      setRequests((currentRequests) => currentRequests.filter((item) => item.id !== request.id));
+    } catch (error) {
+      setActionError(error instanceof Error ? error.message : 'Unable to decline registration request.');
+    } finally {
+      setDecliningId('');
+    }
+  };
+
   const handleLogout = async () => {
     const { error } = await supabase.auth.signOut();
     if (error) {
@@ -64,7 +89,7 @@ function UserRequestsPage({ embedded = false }) {
         <header style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '16px' }}>
           <div>
             <h1>Department registration requests</h1>
-            <p>Review and approve account requests for your department.</p>
+            <p>Review account requests for your department and approve or decline them.</p>
           </div>
           <div style={{ display: 'flex', gap: '12px' }}>
             <Link to="/dashboard">Dashboard</Link>
@@ -91,13 +116,28 @@ function UserRequestsPage({ embedded = false }) {
               <p><strong>Requested role:</strong> {request.requested_role}</p>
               <p><strong>Department:</strong> {request.department}</p>
               <p><strong>Submitted:</strong> {new Date(request.created_at).toLocaleString()}</p>
-              <button
-                type="button"
-                onClick={() => handleApprove(request)}
-                disabled={Boolean(approvingId)}
-              >
-                {approvingId === request.id ? 'Approving...' : 'Approve'}
-              </button>
+              {request.status === 'declining' && (
+                <p role="status">A decline was interrupted. You can retry it below.</p>
+              )}
+              <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+                <button
+                  type="button"
+                  onClick={() => handleApprove(request)}
+                  disabled={request.status !== 'pending' || Boolean(approvingId || decliningId)}
+                >
+                  {approvingId === request.id ? 'Approving...' : 'Approve'}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handleDecline(request)}
+                  disabled={Boolean(approvingId || decliningId)}
+                  style={{ color: '#b91c1c' }}
+                >
+                  {decliningId === request.id
+                    ? 'Declining...'
+                    : request.status === 'declining' ? 'Retry decline' : 'Decline'}
+                </button>
+              </div>
             </article>
           ))}
         </div>

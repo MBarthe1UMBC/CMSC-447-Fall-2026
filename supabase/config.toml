@@ -1,0 +1,4 @@
+project_id = "cmsc-447-fall-2026"
+
+[functions.decline-user-registration]
+verify_jwt = true
