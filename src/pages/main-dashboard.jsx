@@ -271,6 +271,7 @@ function MainDashboard() {
           />
           <button
             type="button"
+            title="Type a name and upload a csv file to add a dataset"
             onClick={() => newDatasetInputRef.current?.click()}
             disabled={isCreating}
             style={{
@@ -299,6 +300,7 @@ function MainDashboard() {
             <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: '8px' }}>
               <button
                 type="button"
+                title="Create a document from the selected datasets for export"
                 onClick={() => navigate('/dashboard/report')}
                 disabled={includedReportCount === 0}
                 style={{
@@ -379,6 +381,7 @@ function MainDashboard() {
             )}
             <button
               type="button"
+              title="Enter the detailed view to edit the dataset details"
               onClick={() => navigate(`/dashboard/${encodeURIComponent(activeEntry.id)}/data`, { state: { entry: activeEntry, entries, selectedId } })}
               style={{
                 marginTop: '24px',
@@ -397,6 +400,7 @@ function MainDashboard() {
             {isDepartmentAdmin && (
               <button
                 type="button"
+                title="remove dataset from the database and delete all contents"
                 onClick={handleDeleteDataset}
                 disabled={isDeleting}
                 style={{
