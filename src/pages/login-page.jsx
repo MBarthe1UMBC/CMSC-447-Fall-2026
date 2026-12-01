@@ -2,7 +2,6 @@ import { useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import umbclogoIMG from '../assets/umbc_logo_black.png'
 import medalIMG from '../assets/umbc-bw-shield.png'
-import bannerIMG from '../assets/gold-flag-header.jpg'
 import '../styles/App.css'
 import '../styles/Box.css'
 import { supabase } from '../../supabase-functions.js/user-login/supabaseClient.js'
@@ -69,11 +68,6 @@ function LoginPage() {
   return (
 
     <>
-      <img
-        src={bannerIMG}
-        alt=""
-        style={{ display: 'block', width: '100%', height: '120px', objectFit: 'cover' }}
-      />
 
       <main style={{ textAlign: 'center', margin: '24px 0 50px', fontFamily: 'sans-serif' }}>
         <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', gap: '16px' }}>
