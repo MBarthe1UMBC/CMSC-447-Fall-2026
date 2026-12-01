@@ -5,7 +5,7 @@ function DatasetReportOptions({ entry, chartConfigs = [] }) {
   const { reportItems, setIncluded, setOption } = useReport();
   const item = reportItems[entry.id];
 
-  if (!item) {
+  if (!item || !entry.permissions?.can_create_reports) {
     return null;
   }
 

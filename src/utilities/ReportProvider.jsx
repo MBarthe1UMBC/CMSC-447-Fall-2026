@@ -52,11 +52,15 @@ export function ReportProvider({ children }) {
     }));
   }, []);
 
-  const setAllIncluded = useCallback((included) => {
+  const setAllIncluded = useCallback((included, datasetIds = []) => {
+    const permittedDatasetIds = new Set(datasetIds);
     setReportItems((currentItems) => Object.fromEntries(
       Object.entries(currentItems).map(([datasetId, item]) => [
         datasetId,
-        { ...item, included },
+        {
+          ...item,
+          included: permittedDatasetIds.has(datasetId) ? included : false,
+        },
       ]),
     ));
   }, []);

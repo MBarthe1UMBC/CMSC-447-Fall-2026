@@ -43,5 +43,14 @@ export async function createDepartmentDataset(datasetName, csvRows) {
     throw new Error(error.message);
   }
 
+  const { error: permissionSetupError } = await supabase.rpc(
+    'refresh_department_dataset_permissions',
+  );
+  if (permissionSetupError) {
+    throw new Error(
+      `The dataset was created, but its access policies could not be initialized: ${permissionSetupError.message}`,
+    );
+  }
+
   return data;
 }

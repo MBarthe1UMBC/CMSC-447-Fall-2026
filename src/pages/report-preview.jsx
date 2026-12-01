@@ -14,7 +14,9 @@ function displayValue(value) {
 function ReportPreview() {
   const navigate = useNavigate();
   const { reportItems } = useReport();
-  const includedItems = Object.values(reportItems).filter((item) => item.included);
+  const includedItems = Object.values(reportItems).filter(
+    (item) => item.included && item.entry.permissions?.can_create_reports,
+  );
   const [generatedAt] = useState(() => new Date().toLocaleString());
 
   return (
