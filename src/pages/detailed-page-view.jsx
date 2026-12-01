@@ -646,7 +646,7 @@ function DetailedPageView() {
   };
 
   return (
-    <main style={{ minHeight: '100vh', boxSizing: 'border-box', padding: '32px', backgroundColor: '#f8fafc' }}>
+    <main style={{ minHeight: '100vh', boxSizing: 'border-box', padding: '32px', backgroundColor: 'transparent' }}>
       <div style={{ display: 'flex', alignItems: 'flex-start' }}>
         <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: '12px' }}>
           <button
