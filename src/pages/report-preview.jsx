@@ -20,7 +20,7 @@ function ReportPreview() {
   const [generatedAt] = useState(() => new Date().toLocaleString());
 
   return (
-    <main className="report-preview" style={{ minHeight: '100vh', boxSizing: 'border-box', padding: '32px', backgroundColor: '#f8fafc' }}>
+    <main className="report-preview" style={{ minHeight: '100vh', boxSizing: 'border-box', padding: '32px', backgroundColor: 'transparent' }}>
       <div className="report-actions" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '12px', maxWidth: '1000px', margin: '0 auto 24px' }}>
         <button type="button" onClick={() => navigate('/dashboard')} style={{ padding: '9px 14px', backgroundColor: '#ffffff', border: '1px solid #cbd5e1', borderRadius: '6px', cursor: 'pointer' }}>
           Close

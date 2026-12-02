@@ -170,7 +170,7 @@ function MainDashboard() {
       {/* ================= LEFT SIDEBAR ================= */}
       <div style={{ 
         width: '260px', 
-        backgroundColor: '#f8fafc', 
+        backgroundColor: 'transparent', 
         borderRight: '1px solid #e2e8f0', 
         display: 'flex', 
         flexDirection: 'column',
@@ -294,7 +294,7 @@ function MainDashboard() {
       </div>
 
       {/* ================= RIGHT MAIN CONTENT AREA ================= */}
-      <div style={{ flexGrow: 1, padding: '40px', backgroundColor: '#ffffff', overflowY: 'auto' }}>
+      <div style={{ flexGrow: 1, padding: '40px', backgroundColor: 'transparent', overflowY: 'auto' }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '16px', marginBottom: '24px' }}>
           {reportableEntries.length > 0 && (
             <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: '8px' }}>
