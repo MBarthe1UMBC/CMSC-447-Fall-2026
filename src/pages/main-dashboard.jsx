@@ -129,7 +129,26 @@ function MainDashboard() {
       const name = newDatasetName.trim() || file.name.replace(/\.csv$/i, '');
       const csvRows = parseCsv(await file.text());
       await createDepartmentDataset(name, csvRows);
-      window.location.reload();
+
+      let refreshedEntries;
+      try {
+        refreshedEntries = await getDepartmentOfficeDatasets();
+      } catch (error) {
+        throw new Error(
+          `The dataset was created, but the dashboard could not refresh: ${
+            error instanceof Error ? error.message : 'Unable to reload datasets.'
+          }`,
+        );
+      }
+
+      setEntries(refreshedEntries);
+      setSelectedId(
+        refreshedEntries.find((entry) => entry.title === name)?.id ??
+          refreshedEntries.find((entry) => !entries.some((existingEntry) => existingEntry.id === entry.id))?.id ??
+          selectedId,
+      );
+      registerDatasets(refreshedEntries, chartConfigs);
+      setCreateMessage(`Dataset "${name}" created successfully.`);
     } catch (error) {
       console.error('Unable to create dataset:', error);
       setCreateError(error instanceof Error ? error.message : 'Unable to create dataset.');
